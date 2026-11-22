@@ -18,7 +18,11 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   fun saveApiKey(key: String) = settingsRepo.saveApiKey(key)
 
   fun pushToTalk() = engine.pushToTalk()
-  fun toggleListening() = if (ui.value.listeningEnabled) engine.stopListening() else engine.startListening()
+  /** Listening runs in a foreground service so it keeps going in the background. */
+  fun toggleListening() {
+    if (ui.value.listeningEnabled) ListeningService.stop(getApplication())
+    else ListeningService.start(getApplication())
+  }
   fun stop() = engine.stop()
   fun clearConversation() = engine.clearConversation()
 

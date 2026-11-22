@@ -3,6 +3,11 @@
 
   <uses-permission android:name="android.permission.INTERNET" />
   <uses-permission android:name="android.permission.RECORD_AUDIO" />
+  <!-- Background listening: a foreground service of type "microphone" (Android 14+ needs both). -->
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+  <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+  <!-- Android 13+: needed to show the "listening" notification. -->
+  <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
   <application
       android:name=".OdiaChatApp"
@@ -21,5 +26,10 @@
         <category android:name="android.intent.category.LAUNCHER" />
       </intent-filter>
     </activity>
+
+    <service
+        android:name=".ListeningService"
+        android:exported="false"
+        android:foregroundServiceType="microphone" />
   </application>
 </manifest>

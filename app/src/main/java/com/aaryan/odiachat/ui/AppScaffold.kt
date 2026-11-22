@@ -49,21 +49,29 @@ fun AppScaffold(vm: MainViewModel = viewModel()) {
   val settings by vm.settings.collectAsStateWithLifecycle()
   val hasApiKey by vm.hasApiKey.collectAsStateWithLifecycle()
 
-  // Ask for the microphone permission the first time it's needed, then run the action.
+  // Ask for permissions the first time they're needed, then run the action.
+  // The microphone is required; notifications (Android 13+) are optional - without them
+  // listening still works, you just don't see the notification with the Stop button.
   val context = LocalContext.current
   var pendingAction by remember { mutableStateOf<(() -> Unit)?>(null) }
-  val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-    if (granted) pendingAction?.invoke()
-    pendingAction = null
-  }
-  fun withMicPermission(action: () -> Unit) {
-    val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
-      PackageManager.PERMISSION_GRANTED
-    if (granted) {
+  val permissionLauncher =
+    rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
+      if (result[Manifest.permission.RECORD_AUDIO] == true) pendingAction?.invoke()
+      pendingAction = null
+    }
+  fun hasPermission(p: String) = ContextCompat.checkSelfPermission(context, p) == PackageManager.PERMISSION_GRANTED
+  fun withPermissions(action: () -> Unit, wantNotifications: Boolean) {
+    val needed = buildList {
+      if (!hasPermission(Manifest.permission.RECORD_AUDIO)) add(Manifest.permission.RECORD_AUDIO)
+      if (wantNotifications && Build.VERSION.SDK_INT >= 33 &&
+        !hasPermission(Manifest.permission.POST_NOTIFICATIONS)
+      ) add(Manifest.permission.POST_NOTIFICATIONS)
+    }
+    if (needed.isEmpty()) {
       action()
     } else {
       pendingAction = action
-      micPermission.launch(Manifest.permission.RECORD_AUDIO)
+      permissionLauncher.launch(needed.toTypedArray())
     }
   }
 
@@ -84,8 +92,8 @@ fun AppScaffold(vm: MainViewModel = viewModel()) {
       when (current) {
         Screen.HOME -> HomeScreen(
           ui,
-          onToggleListening = { withMicPermission(vm::toggleListening) },
-          onPushToTalk = { withMicPermission(vm::pushToTalk) },
+          onToggleListening = { withPermissions(vm::toggleListening, wantNotifications = true) },
+          onPushToTalk = { withPermissions(vm::pushToTalk, wantNotifications = false) },
           onStop = vm::stop,
           onClear = vm::clearConversation,
         )
