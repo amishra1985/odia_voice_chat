@@ -1,0 +1,112 @@
+package com.aaryan.odiachat.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
+import com.aaryan.odiachat.AssistantState
+import com.aaryan.odiachat.ChatLine
+import com.aaryan.odiachat.UiState
+
+/**
+ * Home screen. On narrow screens (phones) the status panel sits above the transcript;
+ * on wide screens (tablets, unfolded foldables) they sit side by side.
+ */
+@Composable
+fun HomeScreen(ui: UiState, onToggleListening: () -> Unit, onPushToTalk: () -> Unit) {
+  BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp)) {
+    val wide = maxWidth >= 600.dp
+    if (wide) {
+      Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        StatusPanel(ui, onToggleListening, onPushToTalk, Modifier.weight(1f).fillMaxHeight())
+        Transcript(ui.transcript, Modifier.weight(1.5f).fillMaxHeight())
+      }
+    } else {
+      Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        StatusPanel(ui, onToggleListening, onPushToTalk, Modifier.fillMaxWidth())
+        Transcript(ui.transcript, Modifier.weight(1f).fillMaxWidth())
+      }
+    }
+  }
+}
+
+@Composable
+private fun StatusPanel(
+  ui: UiState,
+  onToggleListening: () -> Unit,
+  onPushToTalk: () -> Unit,
+  modifier: Modifier = Modifier,
+) {
+  Card(modifier) {
+    Column(
+      Modifier.padding(16.dp),
+      verticalArrangement = Arrangement.spacedBy(12.dp),
+      horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+      Text(ui.state.label, style = MaterialTheme.typography.headlineMedium)
+      Text("Audio level", style = MaterialTheme.typography.labelMedium)
+      LinearProgressIndicator(progress = { ui.audioLevel }, modifier = Modifier.fillMaxWidth())
+      ui.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
+      Button(onClick = onToggleListening, modifier = Modifier.fillMaxWidth()) {
+        Text(if (ui.state == AssistantState.IDLE) "Start listening" else "Stop listening")
+      }
+      OutlinedButton(onClick = onPushToTalk, modifier = Modifier.fillMaxWidth()) {
+        Text("Push to talk")
+      }
+    }
+  }
+}
+
+@Composable
+private fun Transcript(lines: List<ChatLine>, modifier: Modifier = Modifier) {
+  if (lines.isEmpty()) {
+    Text("Say \"Hey Aaryan\" or press Push to talk.", modifier.padding(8.dp))
+    return
+  }
+  LazyColumn(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    items(lines) { line ->
+      Card(
+        colors = if (line.fromUser) CardDefaults.cardColors()
+        else CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+      ) {
+        Text(
+          (if (line.fromUser) "You: " else "Aaryan: ") + line.text,
+          Modifier.padding(12.dp),
+        )
+      }
+    }
+  }
+}
+
+@Preview(widthDp = 400, heightDp = 800)
+@Preview(widthDp = 900, heightDp = 600)
+@Composable
+private fun HomePreview() {
+  HomeScreen(
+    UiState(
+      state = AssistantState.LISTENING,
+      audioLevel = 0.4f,
+      transcript = listOf(ChatLine(true, "ଆଜି ପାଣିପାଗ କେମିତି?"), ChatLine(false, "ଆଜି ଖରା ଅଛି।")),
+    ),
+    {}, {},
+  )
+}
