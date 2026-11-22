@@ -1,0 +1,95 @@
+package com.aaryan.odiachat.settings
+
+import android.content.Context
+import androidx.security.crypto.EncryptedSharedPreferences
+import androidx.security.crypto.MasterKey
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+
+/** All user settings except the API key (which is kept separately, encrypted). */
+data class AppSettings(
+  val chatModel: String = "gemini-4-hydrogen",
+  val ttsModel: String = "gemini-3.8-flash-tts",
+  val voice: String = "Kore",
+  val wakeThreshold: Float = 0.5f,     // classifier score (0..1) needed to trigger
+  val cooldownSeconds: Float = 2f,     // ignore further detections for this long
+  val language: String = "Odia",       // default reply language
+  val systemPrompt: String = DEFAULT_SYSTEM_PROMPT,
+)
+
+const val DEFAULT_SYSTEM_PROMPT =
+  "You are Aaryan, a friendly voice assistant. Reply in Odia (ଓଡ଼ିଆ) using Odia script, " +
+    "unless the user speaks another language; then reply in that language. " +
+    "Your replies are spoken aloud, so keep them short (one to three sentences), " +
+    "conversational, and without markdown, lists or emojis."
+
+/** The 30 prebuilt Gemini TTS voices (from the Gemini speech-generation docs). */
+val GEMINI_VOICES = listOf(
+  "Zephyr", "Puck", "Charon", "Kore", "Fenrir", "Leda", "Orus", "Aoede", "Callirrhoe", "Autonoe",
+  "Enceladus", "Iapetus", "Umbriel", "Algieba", "Despina", "Erinome", "Algenib", "Rasalgethi",
+  "Laomedeia", "Achernar", "Alnilam", "Schedar", "Gacrux", "Pulcherrima", "Achird",
+  "Zubenelgenubi", "Vindemiatrix", "Sadachbia", "Sadaltager", "Sulafat",
+)
+
+val LANGUAGES = listOf("Odia", "English", "Hindi", "Bengali")
+
+/**
+ * Loads and saves settings.
+ *  - Normal settings: plain SharedPreferences.
+ *  - Gemini API key: EncryptedSharedPreferences (AES, key held in the Android Keystore).
+ *
+ * Note: androidx.security-crypto is deprecated upstream but still works. Because only this
+ * class touches it, replacing it later (e.g. with direct Keystore use) is a one-file change.
+ */
+class SettingsRepository(context: Context) {
+  private val prefs = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
+
+  @Suppress("DEPRECATION")
+  private val securePrefs = EncryptedSharedPreferences.create(
+    context,
+    "secure_settings",
+    MasterKey.Builder(context).setKeyScheme(MasterKey.KeyScheme.AES256_GCM).build(),
+    EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
+    EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
+  )
+
+  private val _settings = MutableStateFlow(load())
+  val settings: StateFlow<AppSettings> = _settings
+
+  private val _hasApiKey = MutableStateFlow(apiKey().isNotEmpty())
+  val hasApiKey: StateFlow<Boolean> = _hasApiKey
+
+  private fun load(): AppSettings {
+    val d = AppSettings()
+    return AppSettings(
+      chatModel = prefs.getString("chatModel", d.chatModel)!!,
+      ttsModel = prefs.getString("ttsModel", d.ttsModel)!!,
+      voice = prefs.getString("voice", d.voice)!!,
+      wakeThreshold = prefs.getFloat("wakeThreshold", d.wakeThreshold),
+      cooldownSeconds = prefs.getFloat("cooldownSeconds", d.cooldownSeconds),
+      language = prefs.getString("language", d.language)!!,
+      systemPrompt = prefs.getString("systemPrompt", d.systemPrompt)!!,
+    )
+  }
+
+  fun save(s: AppSettings) {
+    prefs.edit()
+      .putString("chatModel", s.chatModel.trim())
+      .putString("ttsModel", s.ttsModel.trim())
+      .putString("voice", s.voice)
+      .putFloat("wakeThreshold", s.wakeThreshold)
+      .putFloat("cooldownSeconds", s.cooldownSeconds)
+      .putString("language", s.language)
+      .putString("systemPrompt", s.systemPrompt)
+      .apply()
+    _settings.value = load()
+  }
+
+  /** The API key. Never log this value. */
+  fun apiKey(): String = securePrefs.getString("geminiApiKey", "") ?: ""
+
+  fun saveApiKey(key: String) {
+    securePrefs.edit().putString("geminiApiKey", key.trim()).apply()
+    _hasApiKey.value = key.isNotBlank()
+  }
+}

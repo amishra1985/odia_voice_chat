@@ -7,8 +7,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
@@ -33,7 +33,7 @@ import com.aaryan.odiachat.UiState
  */
 @Composable
 fun HomeScreen(ui: UiState, onToggleListening: () -> Unit, onPushToTalk: () -> Unit) {
-  BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp)) {
+  BoxWithConstraints(Modifier.fillMaxSize().padding(16.dp)) {
     val wide = maxWidth >= 600.dp
     if (wide) {
       Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -66,10 +66,10 @@ private fun StatusPanel(
       Text("Audio level", style = MaterialTheme.typography.labelMedium)
       LinearProgressIndicator(progress = { ui.audioLevel }, modifier = Modifier.fillMaxWidth())
       ui.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-      Button(onClick = onToggleListening, modifier = Modifier.fillMaxWidth()) {
+      Button(onClick = onToggleListening, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
         Text(if (ui.state == AssistantState.IDLE) "Start listening" else "Stop listening")
       }
-      OutlinedButton(onClick = onPushToTalk, modifier = Modifier.fillMaxWidth()) {
+      OutlinedButton(onClick = onPushToTalk, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
         Text("Push to talk")
       }
     }

@@ -6,6 +6,9 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import com.aaryan.odiachat.ui.AppScaffold
@@ -16,7 +19,7 @@ class MainActivity : ComponentActivity() {
     enableEdgeToEdge()
     setContent {
       MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
-        AppScaffold()
+        Surface(Modifier.fillMaxSize()) { AppScaffold() }
       }
     }
   }

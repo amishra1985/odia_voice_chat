@@ -1,20 +1,136 @@
 package com.aaryan.odiachat.ui
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MenuAnchorType
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.aaryan.odiachat.settings.AppSettings
+import com.aaryan.odiachat.settings.DEFAULT_SYSTEM_PROMPT
+import com.aaryan.odiachat.settings.GEMINI_VOICES
+import com.aaryan.odiachat.settings.LANGUAGES
+import java.util.Locale
 
-/** Placeholder; stage 2 adds the real settings (API key, model, voice, threshold, ...). */
+/**
+ * Settings form. Edits a local copy ("draft") and only writes it when you press Save.
+ * The API key field is always empty: the saved key is never read back into the UI.
+ */
 @Composable
-fun SettingsScreen() {
-  Column(Modifier.fillMaxSize().safeDrawingPadding().padding(16.dp)) {
-    Text("Settings", style = MaterialTheme.typography.headlineMedium)
-    Text("Coming in stage 2.")
+fun SettingsScreen(
+  saved: AppSettings,
+  hasApiKey: Boolean,
+  onSave: (AppSettings) -> Unit,
+  onSaveApiKey: (String) -> Unit,
+) {
+  var draft by remember(saved) { mutableStateOf(saved) }
+  var newKey by remember { mutableStateOf("") }
+
+  // Center a max-600dp column so it doesn't stretch across a tablet.
+  Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+    Column(
+      Modifier.widthIn(max = 600.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+      verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+      Text("Settings", style = MaterialTheme.typography.headlineMedium)
+
+      // --- API key ---
+      Text(if (hasApiKey) "Gemini API key: saved ✓" else "Gemini API key: not set",
+        style = MaterialTheme.typography.titleMedium)
+      Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(
+          value = newKey,
+          onValueChange = { newKey = it },
+          label = { Text(if (hasApiKey) "Replace key" else "Paste key") },
+          singleLine = true,
+          visualTransformation = PasswordVisualTransformation(),
+          keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+          modifier = Modifier.weight(1f),
+        )
+        Button(
+          onClick = { onSaveApiKey(newKey); newKey = "" },
+          enabled = newKey.isNotBlank(),
+          modifier = Modifier.heightIn(min = 64.dp),
+        ) { Text("Save key") }
+      }
+
+      // --- Models, voice, language ---
+      OutlinedTextField(draft.chatModel, { draft = draft.copy(chatModel = it) },
+        label = { Text("Chat model") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+      OutlinedTextField(draft.ttsModel, { draft = draft.copy(ttsModel = it) },
+        label = { Text("Speech (TTS) model") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+      Dropdown("Voice", draft.voice, GEMINI_VOICES) { draft = draft.copy(voice = it) }
+      Dropdown("Reply language", draft.language, LANGUAGES) { draft = draft.copy(language = it) }
+
+      // --- Wake word ---
+      Text("Wake word threshold: ${fmt(draft.wakeThreshold)} (higher = fewer false triggers)")
+      Slider(draft.wakeThreshold, { draft = draft.copy(wakeThreshold = it) }, valueRange = 0.1f..0.95f)
+      Text("Wake word cooldown: ${fmt(draft.cooldownSeconds)} s")
+      Slider(draft.cooldownSeconds, { draft = draft.copy(cooldownSeconds = it) }, valueRange = 0.5f..5f)
+
+      // --- System prompt ---
+      OutlinedTextField(draft.systemPrompt, { draft = draft.copy(systemPrompt = it) },
+        label = { Text("System prompt") }, minLines = 4, modifier = Modifier.fillMaxWidth())
+      OutlinedButton(onClick = { draft = draft.copy(systemPrompt = DEFAULT_SYSTEM_PROMPT) }) {
+        Text("Reset prompt to default")
+      }
+
+      Button(
+        onClick = { onSave(draft) },
+        enabled = draft != saved,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
+      ) { Text("Save settings") }
+    }
+  }
+}
+
+private fun fmt(v: Float) = String.format(Locale.US, "%.2f", v)
+
+/** A simple read-only dropdown picker. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun Dropdown(label: String, value: String, options: List<String>, onPick: (String) -> Unit) {
+  var expanded by remember { mutableStateOf(false) }
+  ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { expanded = it }) {
+    OutlinedTextField(
+      value = value,
+      onValueChange = {},
+      readOnly = true,
+      label = { Text(label) },
+      trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded) },
+      modifier = Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable),
+    )
+    ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+      options.forEach { option ->
+        DropdownMenuItem(text = { Text(option) }, onClick = { onPick(option); expanded = false })
+      }
+    }
   }
 }
