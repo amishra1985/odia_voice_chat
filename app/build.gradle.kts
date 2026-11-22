@@ -28,6 +28,7 @@ dependencies {
   implementation(libs.androidx.lifecycle.viewmodel.compose)
   implementation(libs.androidx.lifecycle.runtime.compose)
   implementation(libs.androidx.security.crypto)  // EncryptedSharedPreferences for the API key
+  implementation(libs.litert)  // TFLite runtime (no Google Play Services needed) for the wake word models
 
   implementation(platform(libs.androidx.compose.bom))
   implementation(libs.androidx.compose.ui)

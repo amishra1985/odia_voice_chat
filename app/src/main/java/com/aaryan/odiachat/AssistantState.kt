@@ -16,6 +16,8 @@ data class ChatLine(val fromUser: Boolean, val text: String)
 data class UiState(
   val state: AssistantState = AssistantState.IDLE,
   val audioLevel: Float = 0f,            // 0..1, drives the live level meter
+  val listeningEnabled: Boolean = false, // wake word mode on/off
+  val wakeScore: Float = 0f,             // latest wake word score 0..1 (handy for tuning the threshold)
   val transcript: List<ChatLine> = emptyList(),
   val error: String? = null,
 )

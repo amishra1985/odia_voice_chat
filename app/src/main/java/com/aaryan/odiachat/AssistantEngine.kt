@@ -1,6 +1,11 @@
 package com.aaryan.odiachat
 
+import android.content.Context
 import android.util.Log
+import com.aaryan.odiachat.audio.Beep
+import com.aaryan.odiachat.providers.WakeWordDetector
+import com.aaryan.odiachat.wakeword.OpenWakeWordDetector
+import kotlinx.coroutines.cancelAndJoin
 import com.aaryan.odiachat.audio.AudioPlayer
 import com.aaryan.odiachat.audio.EnergyVad
 import com.aaryan.odiachat.audio.MicRecorder
@@ -31,28 +36,93 @@ import kotlinx.coroutines.launch
  * This is the only place that picks provider implementations. To try another provider,
  * change the three lines marked "Providers" below.
  */
-class AssistantEngine(private val settings: SettingsRepository) {
+class AssistantEngine(private val context: Context, private val settings: SettingsRepository) {
   // Providers
   private val stt: SpeechToText = PassThroughSpeechToText()
   private val llm: LlmClient = GeminiLlmClient(settings)
   private val tts: TextToSpeech = GeminiTextToSpeech(settings)
+  private val wakeWord: WakeWordDetector by lazy { OpenWakeWordDetector(context) } // loaded on first use
 
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-  private var turnJob: Job? = null
+  private var job: Job? = null       // the one thing running right now (listening or a turn)
+  private var listeningEnabled = false
 
   private val _ui = MutableStateFlow(UiState())
   val ui: StateFlow<UiState> = _ui
 
-  /** Start a turn now. If Aaryan is busy (e.g. speaking), interrupt it first. */
-  fun pushToTalk() {
-    turnJob?.cancel()
-    turnJob = scope.launch { runTurn() }
+  /** Listen for "Hey Aaryan" continuously; each detection starts a conversation turn. */
+  fun startListening() {
+    listeningEnabled = true
+    _ui.update { it.copy(listeningEnabled = true) }
+    restart { listenLoop() }
   }
 
-  /** Stop whatever is happening (recording, waiting, or speaking). */
-  fun stop() {
-    turnJob?.cancel()
+  fun stopListening() {
+    listeningEnabled = false
+    _ui.update { it.copy(listeningEnabled = false) }
+    restart { _ui.update { it.copy(state = AssistantState.IDLE, audioLevel = 0f) } }
   }
+
+  /** Start a turn now. If Aaryan is busy (e.g. speaking), interrupt it first. */
+  fun pushToTalk() = restart {
+    runTurn()
+    if (listeningEnabled) listenLoop()
+  }
+
+  /** Stop the current turn (recording, waiting, or speaking); keep listening if it was on. */
+  fun stop() = restart { if (listeningEnabled) listenLoop() }
+
+  /**
+   * Cancel the running job, wait for it to finish (so two loops never use the mic or the
+   * wake word models at the same time), then run [block].
+   */
+  private fun restart(block: suspend () -> Unit) {
+    val previous = job
+    job = scope.launch {
+      previous?.cancelAndJoin()
+      block()
+    }
+  }
+
+  private suspend fun listenLoop() {
+    try {
+      while (true) {
+        waitForWakeWord()
+        Beep.play() // tell the user we heard them
+        runTurn()
+      }
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      Log.w(TAG, "Listening failed: ${e.message}")
+      listeningEnabled = false
+      _ui.update {
+        it.copy(state = AssistantState.IDLE, listeningEnabled = false, audioLevel = 0f,
+          error = "Wake word stopped: ${e.message}")
+      }
+    }
+  }
+
+  /** Read the mic until the wake word score passes the threshold (outside the cooldown). */
+  private suspend fun waitForWakeWord() {
+    _ui.update { it.copy(state = AssistantState.LISTENING) }
+    wakeWord.reset()
+    val s = settings.settings.value
+    val ignoreUntil = lastDetection + (s.cooldownSeconds * 1000).toLong()
+    try {
+      MicRecorder.frames().first { frame ->
+        val score = wakeWord.process(frame)
+        _ui.update { it.copy(audioLevel = MicRecorder.level(frame), wakeScore = score) }
+        score >= s.wakeThreshold && System.currentTimeMillis() > ignoreUntil
+      }
+      lastDetection = System.currentTimeMillis()
+      Log.i(TAG, "Wake word detected")
+    } finally {
+      _ui.update { it.copy(wakeScore = 0f) }
+    }
+  }
+
+  private var lastDetection = 0L
 
   fun clearConversation() {
     stop()

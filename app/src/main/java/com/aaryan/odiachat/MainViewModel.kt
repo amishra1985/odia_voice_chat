@@ -18,6 +18,7 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   fun saveApiKey(key: String) = settingsRepo.saveApiKey(key)
 
   fun pushToTalk() = engine.pushToTalk()
+  fun toggleListening() = if (ui.value.listeningEnabled) engine.stopListening() else engine.startListening()
   fun stop() = engine.stop()
   fun clearConversation() = engine.clearConversation()
 

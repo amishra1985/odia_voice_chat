@@ -84,6 +84,7 @@ fun AppScaffold(vm: MainViewModel = viewModel()) {
       when (current) {
         Screen.HOME -> HomeScreen(
           ui,
+          onToggleListening = { withMicPermission(vm::toggleListening) },
           onPushToTalk = { withMicPermission(vm::pushToTalk) },
           onStop = vm::stop,
           onClear = vm::clearConversation,

@@ -16,6 +16,6 @@ class OdiaChatApp : Application() {
   override fun onCreate() {
     super.onCreate()
     settings = SettingsRepository(this)
-    engine = AssistantEngine(settings)
+    engine = AssistantEngine(this, settings)
   }
 }

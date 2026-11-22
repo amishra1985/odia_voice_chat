@@ -37,6 +37,7 @@ import com.aaryan.odiachat.UiState
 @Composable
 fun HomeScreen(
   ui: UiState,
+  onToggleListening: () -> Unit,
   onPushToTalk: () -> Unit,
   onStop: () -> Unit,
   onClear: () -> Unit,
@@ -45,12 +46,12 @@ fun HomeScreen(
     val wide = maxWidth >= 600.dp
     if (wide) {
       Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        StatusPanel(ui, onPushToTalk, onStop, Modifier.weight(1f).fillMaxHeight())
+        StatusPanel(ui, onToggleListening, onPushToTalk, onStop, Modifier.weight(1f).fillMaxHeight())
         Transcript(ui.transcript, onClear, Modifier.weight(1.5f).fillMaxHeight())
       }
     } else {
       Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        StatusPanel(ui, onPushToTalk, onStop, Modifier.fillMaxWidth())
+        StatusPanel(ui, onToggleListening, onPushToTalk, onStop, Modifier.fillMaxWidth())
         Transcript(ui.transcript, onClear, Modifier.weight(1f).fillMaxWidth())
       }
     }
@@ -60,6 +61,7 @@ fun HomeScreen(
 @Composable
 private fun StatusPanel(
   ui: UiState,
+  onToggleListening: () -> Unit,
   onPushToTalk: () -> Unit,
   onStop: () -> Unit,
   modifier: Modifier = Modifier,
@@ -73,8 +75,14 @@ private fun StatusPanel(
       Text(ui.state.label, style = MaterialTheme.typography.headlineMedium)
       Text("Audio level", style = MaterialTheme.typography.labelMedium)
       LinearProgressIndicator(progress = { ui.audioLevel }, modifier = Modifier.fillMaxWidth())
+      if (ui.state == AssistantState.LISTENING) {
+        Text("Wake word score: ${"%.2f".format(ui.wakeScore)}", style = MaterialTheme.typography.labelMedium)
+      }
       ui.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-      Button(onClick = onPushToTalk, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
+      Button(onClick = onToggleListening, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
+        Text(if (ui.listeningEnabled) "Stop listening" else "Start listening for \"Hey Aaryan\"")
+      }
+      OutlinedButton(onClick = onPushToTalk, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
         Text("Push to talk")
       }
       OutlinedButton(
@@ -96,7 +104,7 @@ private fun Transcript(lines: List<ChatLine>, onClear: () -> Unit, modifier: Mod
       TextButton(onClick = onClear, enabled = lines.isNotEmpty()) { Text("Clear") }
     }
     if (lines.isEmpty()) {
-      Text("Press Push to talk and speak. Wake word \"Hey Aaryan\" comes in a later stage.")
+      Text("Say \"Hey Aaryan\" (after Start listening) or press Push to talk.")
       return@Column
     }
     val listState = rememberLazyListState()
@@ -128,6 +136,6 @@ private fun HomePreview() {
       audioLevel = 0.4f,
       transcript = listOf(ChatLine(true, "ଆଜି ପାଣିପାଗ କେମିତି?"), ChatLine(false, "ଆଜି ଖରା ଅଛି।")),
     ),
-    {}, {}, {},
+    {}, {}, {}, {},
   )
 }
