@@ -1,5 +1,7 @@
 package com.aaryan.odiachat.providers
 
+import kotlinx.coroutines.flow.Flow
+
 /*
  * The four swappable building blocks of the assistant. Each one is an interface so a
  * different provider (e.g. Sarvam AI for Odia) can be dropped in without touching the rest
@@ -36,9 +38,12 @@ interface LlmClient {
 /** Raw 16-bit mono PCM audio. */
 class PcmAudio(val bytes: ByteArray, val sampleRate: Int)
 
-/** Turns text into speech. */
+/**
+ * Turns text into speech. Returns a stream of audio chunks so playback can start
+ * before the whole reply has been generated (much lower delay).
+ */
 interface TextToSpeech {
-  suspend fun synthesize(text: String): PcmAudio
+  fun synthesize(text: String): Flow<PcmAudio>
 }
 
 /**

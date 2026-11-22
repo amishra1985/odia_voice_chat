@@ -36,10 +36,12 @@ class GeminiLlmClient(private val settings: SettingsRepository) : LlmClient {
       )
     }
 
+    val s = settings.settings.value
     val body = JSONObject()
-      .put("model", settings.settings.value.chatModel)
+      .put("model", s.chatModel)
       .put("system_instruction", systemPrompt) // must be re-sent every turn
       .put("response_format", RESPONSE_FORMAT)
+      .put("generation_config", JSONObject().put("thinking_level", s.thinkingLevel))
       .put("input", input)
     lastInteractionId?.let { body.put("previous_interaction_id", it) }
 

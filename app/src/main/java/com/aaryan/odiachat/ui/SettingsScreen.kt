@@ -38,6 +38,7 @@ import com.aaryan.odiachat.settings.AppSettings
 import com.aaryan.odiachat.settings.DEFAULT_SYSTEM_PROMPT
 import com.aaryan.odiachat.settings.GEMINI_VOICES
 import com.aaryan.odiachat.settings.LANGUAGES
+import com.aaryan.odiachat.settings.THINKING_LEVELS
 import java.util.Locale
 
 /**
@@ -86,6 +87,9 @@ fun SettingsScreen(
       // --- Models, voice, language ---
       OutlinedTextField(draft.chatModel, { draft = draft.copy(chatModel = it) },
         label = { Text("Chat model") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+      Dropdown("Thinking level (lower = faster)", draft.thinkingLevel, THINKING_LEVELS) {
+        draft = draft.copy(thinkingLevel = it)
+      }
       OutlinedTextField(draft.ttsModel, { draft = draft.copy(ttsModel = it) },
         label = { Text("Speech (TTS) model") }, singleLine = true, modifier = Modifier.fillMaxWidth())
       Dropdown("Voice", draft.voice, GEMINI_VOICES) { draft = draft.copy(voice = it) }

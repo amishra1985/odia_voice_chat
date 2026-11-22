@@ -8,7 +8,9 @@ import kotlinx.coroutines.flow.StateFlow
 
 /** All user settings except the API key (which is kept separately, encrypted). */
 data class AppSettings(
-  val chatModel: String = "gemini-4-hydrogen",
+  // Fast model: ~2 s per reply. "gemini-4-hydrogen" is smarter but was 15+ s in testing.
+  val chatModel: String = "gemini-3.5-flash-lite",
+  val thinkingLevel: String = "minimal", // less thinking = faster replies
   val ttsModel: String = "gemini-3.8-flash-tts",
   val voice: String = "Kore",
   val wakeThreshold: Float = 0.5f,     // classifier score (0..1) needed to trigger
@@ -30,6 +32,9 @@ val GEMINI_VOICES = listOf(
   "Laomedeia", "Achernar", "Alnilam", "Schedar", "Gacrux", "Pulcherrima", "Achird",
   "Zubenelgenubi", "Vindemiatrix", "Sadachbia", "Sadaltager", "Sulafat",
 )
+
+/** Gemini thinking levels. Note: "minimal" is not supported by Gemini 4 models (use "low"). */
+val THINKING_LEVELS = listOf("minimal", "low", "medium", "high")
 
 val LANGUAGES = listOf("Odia", "English", "Hindi", "Bengali")
 
@@ -63,6 +68,7 @@ class SettingsRepository(context: Context) {
     val d = AppSettings()
     return AppSettings(
       chatModel = prefs.getString("chatModel", d.chatModel)!!,
+      thinkingLevel = prefs.getString("thinkingLevel", d.thinkingLevel)!!,
       ttsModel = prefs.getString("ttsModel", d.ttsModel)!!,
       voice = prefs.getString("voice", d.voice)!!,
       wakeThreshold = prefs.getFloat("wakeThreshold", d.wakeThreshold),
@@ -75,6 +81,7 @@ class SettingsRepository(context: Context) {
   fun save(s: AppSettings) {
     prefs.edit()
       .putString("chatModel", s.chatModel.trim())
+      .putString("thinkingLevel", s.thinkingLevel)
       .putString("ttsModel", s.ttsModel.trim())
       .putString("voice", s.voice)
       .putFloat("wakeThreshold", s.wakeThreshold)

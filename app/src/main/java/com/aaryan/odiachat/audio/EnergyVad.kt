@@ -10,7 +10,7 @@ import kotlin.math.max
  * Feed it one 80 ms frame at a time.
  */
 class EnergyVad(
-  private val silenceToEndMs: Int = 1_200,   // pause length that means "I'm done talking"
+  private val silenceToEndMs: Int = 1_000,   // pause length that means "I'm done talking"
   private val noSpeechTimeoutMs: Int = 6_000, // give up if nothing is said at all
   private val maxUtteranceMs: Int = 20_000,   // hard cap on one question
   private val frameMs: Int = 80,

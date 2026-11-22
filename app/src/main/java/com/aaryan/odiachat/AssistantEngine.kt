@@ -69,10 +69,12 @@ class AssistantEngine(private val settings: SettingsRepository) {
         return
       }
 
+      val t0 = System.currentTimeMillis()
       _ui.update { it.copy(state = AssistantState.THINKING, audioLevel = 0f) }
       val text = stt.transcribe(wav) // null = send the audio itself to the LLM
       val turn = if (text != null) UserTurn(text = text) else UserTurn(audioWav = wav)
       val reply = llm.send(turn, systemPrompt())
+      val t1 = System.currentTimeMillis()
       _ui.update {
         it.copy(
           transcript = it.transcript +
@@ -81,9 +83,11 @@ class AssistantEngine(private val settings: SettingsRepository) {
         )
       }
 
-      val audio = tts.synthesize(reply.replyText)
-      _ui.update { it.copy(state = AssistantState.SPEAKING) }
-      AudioPlayer.play(audio)
+      AudioPlayer.play(tts.synthesize(reply.replyText)) {
+        val t2 = System.currentTimeMillis()
+        Log.i(TAG, "Timing: LLM ${t1 - t0} ms, TTS first audio ${t2 - t1} ms, total ${t2 - t0} ms")
+        _ui.update { it.copy(state = AssistantState.SPEAKING) }
+      }
     } catch (e: CancellationException) {
       throw e // normal: the user pressed stop or started a new turn
     } catch (e: Exception) {
