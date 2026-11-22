@@ -3,6 +3,8 @@ package com.aaryan.odiachat
 import android.content.Context
 import android.util.Log
 import com.aaryan.odiachat.audio.Beep
+import com.aaryan.odiachat.audio.MicUnavailableException
+import kotlinx.coroutines.delay
 import com.aaryan.odiachat.providers.WakeWordDetector
 import com.aaryan.odiachat.wakeword.OpenWakeWordDetector
 import kotlinx.coroutines.cancelAndJoin
@@ -87,7 +89,15 @@ class AssistantEngine(private val context: Context, private val settings: Settin
   private suspend fun listenLoop() {
     try {
       while (true) {
-        waitForWakeWord()
+        try {
+          waitForWakeWord()
+        } catch (e: MicUnavailableException) {
+          // Mic busy or muted: say so, release the mic, and try again shortly.
+          _ui.update { it.copy(error = e.message + " Retrying…", audioLevel = 0f) }
+          delay(5_000)
+          continue
+        }
+        _ui.update { it.copy(error = null) }
         Beep.play() // tell the user we heard them
         runTurn()
       }
@@ -112,7 +122,14 @@ class AssistantEngine(private val context: Context, private val settings: Settin
     try {
       MicRecorder.frames().first { frame ->
         val score = wakeWord.process(frame)
-        _ui.update { it.copy(audioLevel = MicRecorder.level(frame), wakeScore = score) }
+        _ui.update {
+          it.copy(
+            audioLevel = MicRecorder.level(frame),
+            wakeScore = score,
+            // Real audio is arriving again, so drop any "mic unavailable" message.
+            error = if (it.error?.startsWith("No sound") == true) null else it.error,
+          )
+        }
         score >= s.wakeThreshold && System.currentTimeMillis() > ignoreUntil
       }
       lastDetection = System.currentTimeMillis()
