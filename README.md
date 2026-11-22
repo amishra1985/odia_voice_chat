@@ -1,0 +1,100 @@
+# Odia Voice Chat ("Hey Aaryan")
+
+A hands-free Android voice assistant that replies in Odia (or the language you speak).
+
+1. Listens on-device for the wake word **"Hey Aaryan"** (openWakeWord models on TFLite).
+2. Records your question until you stop talking (simple loudness-based voice activity detection).
+3. Sends the audio straight to **Google Gemini**, which understands spoken Odia. There's no separate speech-to-text step.
+4. Speaks the reply with **Gemini TTS** (streamed, so it starts talking after about 1 s).
+
+Built with Kotlin and Jetpack Compose. One APK works on phones, tablets, foldables and Meta Portal. minSdk 29, targetSdk 35.
+
+## How it works
+
+```
+mic (16 kHz, 80 ms frames)
+  └─ OpenWakeWordDetector  melspectrogram → embedding → hey_aaryan classifier
+       └─ beep, then record until 1 s of silence (EnergyVad)
+            └─ GeminiLlmClient   audio in → {"transcript", "reply"} (history kept by Gemini)
+                 └─ GeminiTextToSpeech  streamed 24 kHz PCM → AudioPlayer
+```
+
+| File | What it does |
+|---|---|
+| `AssistantEngine.kt` | The conversation loop. It's the **only** place that picks providers. |
+| `providers/Providers.kt` | The swappable interfaces: `WakeWordDetector`, `SpeechToText`, `LlmClient`, `TextToSpeech`. |
+| `gemini/` | Gemini implementations using the Interactions API (`POST /v1beta/interactions`). |
+| `wakeword/OpenWakeWordDetector.kt` | The openWakeWord streaming pipeline (see `tools/wakeword_reference.py` for the Python version). |
+| `audio/` | Mic capture, voice activity detection, WAV helpers, playback, beep. |
+| `ListeningService.kt` | Foreground service of type `microphone`, so listening continues in the background. |
+| `settings/SettingsRepository.kt` | Settings. The API key is stored with EncryptedSharedPreferences. |
+
+**Swapping a provider** (e.g. Sarvam AI if Gemini's Odia isn't good enough): write a class that implements the interface, then change the matching line under `// Providers` in `AssistantEngine.kt`. If you add a real speech-to-text provider, its `transcribe()` returns text and the LLM receives text instead of audio.
+
+## Build
+
+Requirements: Android SDK (platform 36), and JDK 17+. Android Studio's bundled JBR works.
+
+```bash
+# Windows (Git Bash); on macOS/Linux point JAVA_HOME at your JDK
+export JAVA_HOME="/c/Program Files/Android/Android Studio/jbr"
+./gradlew assembleDebug
+# -> app/build/outputs/apk/debug/app-debug.apk
+```
+
+Or open the folder in Android Studio and press Run.
+
+## Install / sideload
+
+1. On the phone or tablet, enable **Developer options → USB debugging**.
+   On a **Meta Portal**: Settings → Debug → ADB Enabled.
+2. Connect USB and accept the prompt on the device.
+3. Install:
+   ```bash
+   adb devices                     # find the serial
+   adb -s <serial> install -r app/build/outputs/apk/debug/app-debug.apk
+   ```
+   Without adb: copy the APK to the device, open it in a file manager, and allow "Install unknown apps" for that file manager when asked.
+
+## First run
+
+1. Open **Settings**, paste your Gemini API key (from aistudio.google.com) and tap **Save key**.
+   - Typing a long key on the device is painful. Tap the key field, then from your PC run
+     `adb -s <serial> shell input text "YOUR_KEY"` and tap **Save key**.
+   - The key is encrypted on the device (Android Keystore). It's never put in the code or logs.
+2. On **Home**, tap **Start listening for "Hey Aaryan"**. Allow the microphone (and notifications on Android 13+).
+3. Say **"Hey Aaryan"**, wait for the beep, and ask your question. **Push to talk** skips the wake word.
+
+### Settings
+
+| Setting | Default | Notes |
+|---|---|---|
+| Chat model | `gemini-3.5-flash-lite` | ~2 s per reply. `gemini-4-hydrogen` is smarter but was 15+ s in testing (use thinking `low`). |
+| Thinking level | `minimal` | Lower is faster. Gemini 4 models don't support `minimal`. |
+| Speech model | `gemini-3.8-flash-tts` | `gemini-3.8-flash-lite-tts` starts ~0.8 s sooner; compare the Odia quality yourself. |
+| Voice | `Kore` | Any of the 30 Gemini voices. |
+| Reply language | Odia | Used unless you speak another language. |
+| Wake word threshold | 0.5 | The Home screen shows the live score while listening. Raise it if it triggers by mistake, lower it if it misses you. |
+| Wake word cooldown | 2 s | Ignores repeat detections. |
+| System prompt | Aaryan, short spoken Odia replies | Editable; "Reset" restores the default. |
+
+## Battery impact of always-on listening
+
+While listening, the app keeps the microphone open and runs three small neural networks on every 80 ms of audio. On the Portal Mini that's about **22 ms of CPU work per 80 ms frame**, roughly a quarter of one CPU core, all the time. Network and Gemini costs only happen after the wake word.
+
+- **Plugged-in devices** (Portal, a tablet on a dock): no problem.
+- **Phones on battery**: expect noticeably faster drain, roughly what you'd see with the screen on low brightness. Use **Stop listening** (or the notification's **Stop** button) when you don't need it, and use **Push to talk** instead.
+- The live meters on the Home screen add extra CPU while the app is on screen. With the screen off, only the audio and models run.
+- Android may still stop the service on some phones with aggressive battery savers. If listening stops by itself, exclude the app from battery optimisation.
+
+## Meta Portal notes
+
+- No Google Play Services is needed. LiteRT (TFLite) and the Gemini calls are plain libraries/HTTPS.
+- Sideloaded apps only get the basic microphone, not the far-field array that "Hey Portal" uses, so speak within a metre or two.
+- The app leaves the top 64 dp free for Portal's back/home overlay.
+- **Only one app can record at a time** (Android 10). If another app keeps the microphone open, the app shows *"No sound from the microphone… Retrying"* and keeps trying every 5 s. On the test Portal, Android gave the mic to this app, including in the background, but that isn't guaranteed.
+
+## Tools
+
+- `tools/gemini_odia_test.py`: the feasibility test (does Gemini understand spoken Odia, and speak it?). `GEMINI_API_KEY=... py tools/gemini_odia_test.py my_odia.m4a`
+- `tools/wakeword_reference.py`: the wake word pipeline in Python, for checking scores on WAV files.
