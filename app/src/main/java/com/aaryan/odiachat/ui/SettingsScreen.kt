@@ -30,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -52,6 +53,7 @@ fun SettingsScreen(
 ) {
   var draft by remember(saved) { mutableStateOf(saved) }
   var newKey by remember { mutableStateOf("") }
+  val focusManager = LocalFocusManager.current
 
   // Center a max-600dp column so it doesn't stretch across a tablet.
   Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -75,7 +77,7 @@ fun SettingsScreen(
           modifier = Modifier.weight(1f),
         )
         Button(
-          onClick = { onSaveApiKey(newKey); newKey = "" },
+          onClick = { onSaveApiKey(newKey); newKey = ""; focusManager.clearFocus() },
           enabled = newKey.isNotBlank(),
           modifier = Modifier.heightIn(min = 64.dp),
         ) { Text("Save key") }

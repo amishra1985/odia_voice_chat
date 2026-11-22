@@ -1,6 +1,10 @@
 package com.aaryan.odiachat.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -14,11 +18,14 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffo
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aaryan.odiachat.MainViewModel
@@ -42,6 +49,24 @@ fun AppScaffold(vm: MainViewModel = viewModel()) {
   val settings by vm.settings.collectAsStateWithLifecycle()
   val hasApiKey by vm.hasApiKey.collectAsStateWithLifecycle()
 
+  // Ask for the microphone permission the first time it's needed, then run the action.
+  val context = LocalContext.current
+  var pendingAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+  val micPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+    if (granted) pendingAction?.invoke()
+    pendingAction = null
+  }
+  fun withMicPermission(action: () -> Unit) {
+    val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+      PackageManager.PERMISSION_GRANTED
+    if (granted) {
+      action()
+    } else {
+      pendingAction = action
+      micPermission.launch(Manifest.permission.RECORD_AUDIO)
+    }
+  }
+
   NavigationSuiteScaffold(
     modifier = Modifier.padding(top = if (isPortal) 64.dp else 0.dp),
     navigationSuiteItems = {
@@ -57,7 +82,12 @@ fun AppScaffold(vm: MainViewModel = viewModel()) {
   ) {
     Box(Modifier.fillMaxSize().safeDrawingPadding()) {
       when (current) {
-        Screen.HOME -> HomeScreen(ui, onToggleListening = vm::toggleListening, onPushToTalk = vm::pushToTalk)
+        Screen.HOME -> HomeScreen(
+          ui,
+          onPushToTalk = { withMicPermission(vm::pushToTalk) },
+          onStop = vm::stop,
+          onClear = vm::clearConversation,
+        )
         Screen.SETTINGS -> SettingsScreen(
           saved = settings,
           hasApiKey = hasApiKey,
