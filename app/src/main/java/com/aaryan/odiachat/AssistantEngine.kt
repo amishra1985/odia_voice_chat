@@ -185,7 +185,8 @@ class AssistantEngine(private val context: Context, private val settings: Settin
         Beep.play() // "your turn"
       }
       _ui.update { it.copy(state = AssistantState.RECORDING, error = null) }
-      val wav = recordUtterance()
+      // A follow-up stops early if "Continuous chat" is switched off meanwhile.
+      val wav = recordUtterance(stopEarly = { followUp && !settings.settings.value.followUp })
       if (wav == null) {
         // Silence after a reply just ends the conversation; on a first turn it's worth saying.
         if (!followUp) _ui.update { it.copy(error = "I didn't hear anything.") }
@@ -251,7 +252,7 @@ class AssistantEngine(private val context: Context, private val settings: Settin
   }
 
   /** Record until the VAD says you stopped talking. Returns a WAV file, or null if silent. */
-  private suspend fun recordUtterance(): ByteArray? {
+  private suspend fun recordUtterance(stopEarly: () -> Boolean = { false }): ByteArray? {
     val vad = EnergyVad()
     val frames = mutableListOf<ShortArray>()
     var result = EnergyVad.Result.CONTINUE
@@ -262,6 +263,7 @@ class AssistantEngine(private val context: Context, private val settings: Settin
         Microphone.frames.first { frame ->
           frames += frame
           result = vad.accept(frame)
+          if (stopEarly()) result = EnergyVad.Result.NO_SPEECH
           result != EnergyVad.Result.CONTINUE // true = stop reading
         }
       }

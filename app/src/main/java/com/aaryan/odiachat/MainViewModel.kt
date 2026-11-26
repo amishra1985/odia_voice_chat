@@ -19,6 +19,8 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   val ui: StateFlow<UiState> = engine.ui
 
   fun saveSettings(s: AppSettings) = settingsRepo.save(s)
+  /** The Home screen's "Continuous chat" switch (same setting as in Settings). */
+  fun setFollowUp(on: Boolean) = settingsRepo.save(settings.value.copy(followUp = on))
   fun saveApiKey(key: String) = settingsRepo.saveApiKey(key)
 
   // MCP servers

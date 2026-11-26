@@ -25,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
@@ -42,6 +43,8 @@ import com.aaryan.odiachat.UiState
 @Composable
 fun HomeScreen(
   ui: UiState,
+  followUp: Boolean,
+  onFollowUpChange: (Boolean) -> Unit,
   onToggleListening: () -> Unit,
   onPushToTalk: () -> Unit,
   onStop: () -> Unit,
@@ -51,12 +54,12 @@ fun HomeScreen(
     val wide = maxWidth >= 600.dp
     if (wide) {
       Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        StatusPanel(ui, onToggleListening, onPushToTalk, onStop, Modifier.weight(1f).fillMaxHeight())
+        StatusPanel(ui, followUp, onFollowUpChange, onToggleListening, onPushToTalk, onStop, Modifier.weight(1f).fillMaxHeight())
         Transcript(ui.transcript, onClear, Modifier.weight(1.5f).fillMaxHeight())
       }
     } else {
       Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        StatusPanel(ui, onToggleListening, onPushToTalk, onStop, Modifier.fillMaxWidth())
+        StatusPanel(ui, followUp, onFollowUpChange, onToggleListening, onPushToTalk, onStop, Modifier.fillMaxWidth())
         Transcript(ui.transcript, onClear, Modifier.weight(1f).fillMaxWidth())
       }
     }
@@ -66,6 +69,8 @@ fun HomeScreen(
 @Composable
 private fun StatusPanel(
   ui: UiState,
+  followUp: Boolean,
+  onFollowUpChange: (Boolean) -> Unit,
   onToggleListening: () -> Unit,
   onPushToTalk: () -> Unit,
   onStop: () -> Unit,
@@ -96,6 +101,18 @@ private fun StatusPanel(
         modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
       ) {
         Text("Stop")
+      }
+      // On: after each reply Aaryan listens again without the wake word.
+      // Off: one question, one answer, then back to waiting for "Hey Aaryan".
+      Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+          Text("Continuous chat", style = MaterialTheme.typography.titleMedium)
+          Text(
+            if (followUp) "Keeps listening after each reply" else "Say \"Hey Aaryan\" for every question",
+            style = MaterialTheme.typography.bodySmall,
+          )
+        }
+        Switch(followUp, onFollowUpChange)
       }
     }
   }
@@ -155,7 +172,8 @@ private fun HomePreview() {
       audioLevel = 0.4f,
       transcript = listOf(ChatLine(true, "ଆଜି ପାଣିପାଗ କେମିତି?"), ChatLine(false, "ଆଜି ଖରା ଅଛି।")),
     ),
-    {}, {}, {}, {},
+    followUp = true, onFollowUpChange = {},
+    onToggleListening = {}, onPushToTalk = {}, onStop = {}, onClear = {},
   )
 }
 

@@ -105,6 +105,8 @@ fun AppScaffold(vm: MainViewModel = viewModel()) {
       when (current) {
         Screen.HOME -> HomeScreen(
           ui,
+          followUp = settings.followUp,
+          onFollowUpChange = vm::setFollowUp,
           onToggleListening = { withPermissions(vm::toggleListening, wantNotifications = true) },
           onPushToTalk = { withPermissions(vm::pushToTalk, wantNotifications = false) },
           onStop = vm::stop,
