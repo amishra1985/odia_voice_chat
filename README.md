@@ -92,6 +92,7 @@ Gemini decides when to use a skill. The app runs it and sends the result back, a
 | `set_volume` | "Set the volume to 40%." / "Louder." |
 | `open_app` | "Open YouTube." (Only while the app is on screen; Android blocks this from the background.) |
 | `notes` | "Add milk to my shopping list." / "What's on my list?" |
+| `take_photo` | "ତୁମେ କଣ ଦେଖୁଛ?" / "What do you see?" / "Read this label." Takes one snapshot (front or back camera, Settings), Gemini looks at it and describes it. The photo appears in the conversation. Only while the app is on screen (an Android rule). **Settings → Take test photo** checks the camera. |
 | Google Search | "Who won yesterday's match?" Switch it on in Settings. **Needs billing enabled** on your Gemini API key (5,000 free searches/month, then paid). Without billing, Gemini answers "quota exceeded". |
 | **Your MCP servers** | Every tool from the servers you add in Settings → MCP servers. |
 

@@ -6,6 +6,7 @@ import kotlinx.coroutines.CancellationException
 import com.aaryan.odiachat.providers.LlmClient
 import com.aaryan.odiachat.providers.LlmReply
 import com.aaryan.odiachat.providers.Skill
+import com.aaryan.odiachat.providers.SkillResult
 import com.aaryan.odiachat.providers.UserTurn
 import com.aaryan.odiachat.settings.SettingsRepository
 import org.json.JSONArray
@@ -72,12 +73,21 @@ class GeminiLlmClient(private val settings: SettingsRepository) : LlmClient {
         val args = call.optJSONObject("arguments") ?: JSONObject()
         onSkillCall(name, args)
         val result = runSkill(skills.firstOrNull { it.name == name }, name, args)
+        val content = JSONArray().put(JSONObject().put("type", "text").put("text", result.text))
+        result.imageJpeg?.let { jpeg -> // e.g. the camera: let Gemini look at the photo
+          content.put(
+            JSONObject()
+              .put("type", "image")
+              .put("data", Base64.encodeToString(jpeg, Base64.NO_WRAP))
+              .put("mime_type", "image/jpeg")
+          )
+        }
         input.put(
           JSONObject()
             .put("type", "function_result")
             .put("name", name)
             .put("call_id", call.optString("id"))
-            .put("result", JSONArray().put(JSONObject().put("type", "text").put("text", result)))
+            .put("result", content)
         )
       }
     }
@@ -85,15 +95,15 @@ class GeminiLlmClient(private val settings: SettingsRepository) : LlmClient {
   }
 
   /** Run a skill; errors become text for Gemini (it can then explain or try something else). */
-  private suspend fun runSkill(skill: Skill?, name: String, args: JSONObject): String {
-    if (skill == null) return "Error: there is no skill called $name."
+  private suspend fun runSkill(skill: Skill?, name: String, args: JSONObject): SkillResult {
+    if (skill == null) return SkillResult("Error: there is no skill called $name.")
     return try {
-      skill.run(args).ifBlank { "Done." }
+      skill.runForResult(args).let { if (it.text.isBlank()) SkillResult("Done.", it.imageJpeg) else it }
     } catch (e: CancellationException) {
       throw e
     } catch (e: Exception) {
       Log.w(TAG, "Skill $name failed: ${e.message}")
-      "Error: ${e.message}"
+      SkillResult("Error: ${e.message}")
     }
   }
 

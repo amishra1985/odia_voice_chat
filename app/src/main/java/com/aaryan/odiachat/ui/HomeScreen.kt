@@ -1,6 +1,11 @@
 package com.aaryan.odiachat.ui
 
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.height
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -111,6 +116,10 @@ private fun Transcript(lines: List<ChatLine>, onClear: () -> Unit, modifier: Mod
     LaunchedEffect(lines.size) { listState.animateScrollToItem(lines.lastIndex) } // follow newest
     LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(8.dp)) {
       items(lines) { line ->
+        if (line.imageJpeg != null) {
+          PhotoThumbnail(line.imageJpeg)
+          return@items
+        }
         if (line.isSkill) {
           // A skill call, e.g. "🔧 timer {"action":"start","seconds":300}": small and dim.
           Text(
@@ -148,4 +157,17 @@ private fun HomePreview() {
     ),
     {}, {}, {}, {},
   )
+}
+
+/** A photo taken by the camera skill, shown small in the conversation. */
+@Composable
+fun PhotoThumbnail(jpeg: ByteArray) {
+  val bitmap = remember(jpeg) { BitmapFactory.decodeByteArray(jpeg, 0, jpeg.size)?.asImageBitmap() }
+  if (bitmap != null) {
+    Image(
+      bitmap = bitmap,
+      contentDescription = "Photo Aaryan took",
+      modifier = Modifier.padding(horizontal = 12.dp).height(160.dp),
+    )
+  }
 }

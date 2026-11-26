@@ -25,6 +25,21 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
   val mcpServers: StateFlow<List<McpServerConfig>> = settingsRepo.mcpServers
   private val _mcpTestResult = MutableStateFlow<String?>(null)
   val mcpTestResult: StateFlow<String?> = _mcpTestResult
+  // Camera test (Settings): a photo, or an error message
+  private val _cameraTest = MutableStateFlow<Pair<ByteArray?, String>?>(null)
+  val cameraTest: StateFlow<Pair<ByteArray?, String>?> = _cameraTest
+  fun testCamera() {
+    _cameraTest.value = null to "Taking a photo…"
+    viewModelScope.launch {
+      _cameraTest.value = try {
+        val r = engine.skills.camera.runForResult(org.json.JSONObject())
+        r.imageJpeg to r.text
+      } catch (e: Exception) {
+        null to "Error: ${e.message}"
+      }
+    }
+  }
+
   fun addMcpServer(server: McpServerConfig) = settingsRepo.addMcpServer(server)
   fun removeMcpServer(name: String) = settingsRepo.removeMcpServer(name)
   fun testMcpServers() {

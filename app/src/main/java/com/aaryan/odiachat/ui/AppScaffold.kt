@@ -51,6 +51,7 @@ fun AppScaffold(vm: MainViewModel = viewModel()) {
   val hasApiKey by vm.hasApiKey.collectAsStateWithLifecycle()
   val mcpServers by vm.mcpServers.collectAsStateWithLifecycle()
   val mcpTestResult by vm.mcpTestResult.collectAsStateWithLifecycle()
+  val cameraTest by vm.cameraTest.collectAsStateWithLifecycle()
 
   // Ask for permissions the first time they're needed, then run the action.
   // The microphone is required; notifications (Android 13+) are optional - without them
@@ -65,10 +66,16 @@ fun AppScaffold(vm: MainViewModel = viewModel()) {
       }
       pendingAction = null
     }
+  var askedForCamera by rememberSaveable { mutableStateOf(false) }
   fun hasPermission(p: String) = ContextCompat.checkSelfPermission(context, p) == PackageManager.PERMISSION_GRANTED
-  fun withPermissions(action: () -> Unit, wantNotifications: Boolean) {
+  fun withPermissions(action: () -> Unit, wantNotifications: Boolean, camera: Boolean = false) {
     val needed = buildList {
       if (!hasPermission(Manifest.permission.RECORD_AUDIO)) add(Manifest.permission.RECORD_AUDIO)
+      // Optional: lets Aaryan answer "what do you see?" (asked once, together with the mic).
+      if (!hasPermission(Manifest.permission.CAMERA) && (camera || !askedForCamera)) {
+        add(Manifest.permission.CAMERA)
+        askedForCamera = true
+      }
       if (wantNotifications && Build.VERSION.SDK_INT >= 33 &&
         !hasPermission(Manifest.permission.POST_NOTIFICATIONS)
       ) add(Manifest.permission.POST_NOTIFICATIONS)
@@ -113,6 +120,8 @@ fun AppScaffold(vm: MainViewModel = viewModel()) {
           onAddMcpServer = vm::addMcpServer,
           onRemoveMcpServer = vm::removeMcpServer,
           onTestMcpServers = vm::testMcpServers,
+          cameraTest = cameraTest,
+          onTestCamera = { withPermissions(vm::testCamera, wantNotifications = false, camera = true) },
         )
       }
     }

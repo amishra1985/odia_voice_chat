@@ -20,13 +20,18 @@ class SkillRegistry(
   private val settings: SettingsRepository,
   scope: CoroutineScope,
   onTimerDone: (label: String) -> Unit,
+  onPhoto: (jpeg: ByteArray) -> Unit,
 ) {
+  /** The camera skill, also used by the "Take test photo" button in Settings. */
+  val camera = CameraSkill(context, settings, onPhoto)
+
   private val builtIns: List<Skill> = listOf(
     TimeSkill(),
     TimerSkill(scope, onTimerDone),
     VolumeSkill(context),
     OpenAppSkill(context),
     NotesSkill(context),
+    camera,
   )
 
   // MCP tools are fetched once and cached. A server that fails is skipped for 2 minutes so

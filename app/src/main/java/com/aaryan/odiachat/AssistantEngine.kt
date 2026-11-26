@@ -51,9 +51,14 @@ class AssistantEngine(private val context: Context, private val settings: Settin
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
   /** Everything the LLM can do (built-in skills + MCP server tools). */
-  val skills = SkillRegistry(context, settings, scope, onTimerDone = { label ->
-    announce("⏰ $label", "$label ଟାଇମର ଶେଷ ହେଲା।") // "<label> timer finished."
-  })
+  val skills = SkillRegistry(
+    context, settings, scope,
+    onTimerDone = { label ->
+      announce("⏰ $label", "$label ଟାଇମର ଶେଷ ହେଲା।") // "<label> timer finished."
+    },
+    onPhoto = { jpeg -> pendingPhoto = jpeg },
+  )
+  @Volatile private var pendingPhoto: ByteArray? = null // shown with the skill line that took it
   private var job: Job? = null       // the one thing running right now (listening or a turn)
   private var listeningEnabled = false
 
@@ -195,6 +200,9 @@ class AssistantEngine(private val context: Context, private val settings: Settin
       val reply = llm.send(turn, systemPrompt(), skills.skills()) { name, args ->
         skillLines += ChatLine(fromUser = false, text = "🔧 $name $args", isSkill = true)
       }
+      // If the camera was used, show the photo under the skill lines.
+      pendingPhoto?.let { skillLines += ChatLine(false, "📷", isSkill = true, imageJpeg = it) }
+      pendingPhoto = null
       val t1 = System.currentTimeMillis()
       _ui.update {
         it.copy(
@@ -267,7 +275,8 @@ class AssistantEngine(private val context: Context, private val settings: Settin
   private fun systemPrompt(): String {
     val s = settings.settings.value
     return s.systemPrompt +
-      "\n\nPreferred reply language: ${s.language} (use it unless the user speaks a different language)."
+      "\n\nPreferred reply language: ${s.language} (use it unless the user speaks a different language)." +
+      "\nYou can see through the device camera with the take_photo tool."
   }
 
   private companion object {

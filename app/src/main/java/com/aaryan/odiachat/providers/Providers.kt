@@ -40,7 +40,16 @@ interface Skill {
   val description: String
   val parameters: JSONObject
   suspend fun run(args: JSONObject): String
+
+  /**
+   * Most skills only return text, so they just implement [run]. A skill that also returns a
+   * picture for the LLM to look at (like the camera) overrides this instead.
+   */
+  suspend fun runForResult(args: JSONObject): SkillResult = SkillResult(run(args))
 }
+
+/** What a skill gives back to the LLM: text, and optionally a JPEG image. */
+class SkillResult(val text: String, val imageJpeg: ByteArray? = null)
 
 /** A chat model that remembers the conversation until [resetConversation] is called. */
 interface LlmClient {

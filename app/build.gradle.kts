@@ -27,6 +27,9 @@ dependencies {
   implementation(libs.androidx.activity.compose)
   implementation(libs.androidx.lifecycle.viewmodel.compose)
   implementation(libs.androidx.lifecycle.runtime.compose)
+  implementation(libs.androidx.lifecycle.process)    // "is the app on screen?" for the camera skill
+  implementation(libs.androidx.camera.camera2)       // CameraX: snapshots for the take_photo skill
+  implementation(libs.androidx.camera.lifecycle)
   implementation(libs.androidx.security.crypto)  // EncryptedSharedPreferences for the API key
   implementation(libs.litert)  // TFLite runtime (no Google Play Services needed) for the wake word models
 

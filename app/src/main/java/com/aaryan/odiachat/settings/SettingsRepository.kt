@@ -20,6 +20,7 @@ data class AppSettings(
   val cooldownSeconds: Float = 2f,     // ignore further detections for this long
   val language: String = "Odia",       // default reply language
   val googleSearch: Boolean = false,   // Gemini's built-in search; needs billing on the API key
+  val camera: String = "Front",        // which camera take_photo uses: "Front" or "Back"
   val followUp: Boolean = true,        // after a reply, listen again without the wake word
   val keepScreenOn: Boolean = true,    // stay in front (and keep the mic) while the app is open
   val haKeepAwakeEntity: String = "",  // e.g. number.portal_screen_timeout_minutes (see HaKeepAwake)
@@ -82,6 +83,7 @@ class SettingsRepository(context: Context) {
       cooldownSeconds = prefs.getFloat("cooldownSeconds", d.cooldownSeconds),
       language = prefs.getString("language", d.language)!!,
       googleSearch = prefs.getBoolean("googleSearch", d.googleSearch),
+      camera = prefs.getString("camera", d.camera)!!,
       followUp = prefs.getBoolean("followUp", d.followUp),
       keepScreenOn = prefs.getBoolean("keepScreenOn", d.keepScreenOn),
       haKeepAwakeEntity = prefs.getString("haKeepAwakeEntity", d.haKeepAwakeEntity)!!,
@@ -99,6 +101,7 @@ class SettingsRepository(context: Context) {
       .putFloat("cooldownSeconds", s.cooldownSeconds)
       .putString("language", s.language)
       .putBoolean("googleSearch", s.googleSearch)
+      .putString("camera", s.camera)
       .putBoolean("followUp", s.followUp)
       .putBoolean("keepScreenOn", s.keepScreenOn)
       .putString("haKeepAwakeEntity", s.haKeepAwakeEntity.trim())

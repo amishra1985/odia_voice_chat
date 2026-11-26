@@ -59,6 +59,8 @@ fun SettingsScreen(
   onAddMcpServer: (McpServerConfig) -> Unit,
   onRemoveMcpServer: (String) -> Unit,
   onTestMcpServers: () -> Unit,
+  cameraTest: Pair<ByteArray?, String>?,
+  onTestCamera: () -> Unit,
 ) {
   var draft by remember(saved) { mutableStateOf(saved) }
   var newKey by remember { mutableStateOf("") }
@@ -111,6 +113,13 @@ fun SettingsScreen(
           )
         }
         Switch(draft.googleSearch, { draft = draft.copy(googleSearch = it) })
+      }
+      Dropdown("Camera for \"what do you see?\"", draft.camera, listOf("Front", "Back")) {
+        draft = draft.copy(camera = it)
+      }
+      OutlinedButton(onClick = onTestCamera) { Text("Take test photo") }
+      cameraTest?.let { (jpeg, message) ->
+        if (jpeg != null) PhotoThumbnail(jpeg) else Text(message)
       }
       Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
