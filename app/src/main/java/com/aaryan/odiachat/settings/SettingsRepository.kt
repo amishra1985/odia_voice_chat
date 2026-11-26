@@ -20,6 +20,7 @@ data class AppSettings(
   val cooldownSeconds: Float = 2f,     // ignore further detections for this long
   val language: String = "Odia",       // default reply language
   val googleSearch: Boolean = false,   // Gemini's built-in search; needs billing on the API key
+  val keepScreenOn: Boolean = true,    // stay in front (and keep the mic) while the app is open
   val systemPrompt: String = DEFAULT_SYSTEM_PROMPT,
 )
 
@@ -79,6 +80,7 @@ class SettingsRepository(context: Context) {
       cooldownSeconds = prefs.getFloat("cooldownSeconds", d.cooldownSeconds),
       language = prefs.getString("language", d.language)!!,
       googleSearch = prefs.getBoolean("googleSearch", d.googleSearch),
+      keepScreenOn = prefs.getBoolean("keepScreenOn", d.keepScreenOn),
       systemPrompt = prefs.getString("systemPrompt", d.systemPrompt)!!,
     )
   }
@@ -93,6 +95,7 @@ class SettingsRepository(context: Context) {
       .putFloat("cooldownSeconds", s.cooldownSeconds)
       .putString("language", s.language)
       .putBoolean("googleSearch", s.googleSearch)
+      .putBoolean("keepScreenOn", s.keepScreenOn)
       .putString("systemPrompt", s.systemPrompt)
       .apply()
     _settings.value = load()

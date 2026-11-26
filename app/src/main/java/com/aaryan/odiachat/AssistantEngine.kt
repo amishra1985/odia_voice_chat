@@ -3,6 +3,8 @@ package com.aaryan.odiachat
 import android.content.Context
 import android.util.Log
 import com.aaryan.odiachat.audio.Beep
+import com.aaryan.odiachat.audio.Microphone
+import kotlinx.coroutines.withTimeoutOrNull
 import com.aaryan.odiachat.audio.MicUnavailableException
 import kotlinx.coroutines.delay
 import com.aaryan.odiachat.providers.WakeWordDetector
@@ -58,8 +60,25 @@ class AssistantEngine(private val context: Context, private val settings: Settin
   private val _ui = MutableStateFlow(UiState())
   val ui: StateFlow<UiState> = _ui
 
+  init {
+    // The level meter and the "mic unavailable" message come straight from the shared mic.
+    scope.launch { Microphone.level.collect { level -> _ui.update { it.copy(audioLevel = level) } } }
+    scope.launch {
+      Microphone.available.collect { ok ->
+        _ui.update {
+          when {
+            !ok -> it.copy(error = MicUnavailableException().message + " Retrying…")
+            it.error?.startsWith("No sound") == true -> it.copy(error = null)
+            else -> it
+          }
+        }
+      }
+    }
+  }
+
   /** Listen for "Hey Aaryan" continuously; each detection starts a conversation turn. */
   fun startListening() {
+    Microphone.hold("listening") // keep the mic open the whole time, even while thinking/speaking
     listeningEnabled = true
     _ui.update { it.copy(listeningEnabled = true) }
     restart { listenLoop() }
@@ -67,8 +86,9 @@ class AssistantEngine(private val context: Context, private val settings: Settin
 
   fun stopListening() {
     listeningEnabled = false
+    Microphone.release("listening")
     _ui.update { it.copy(listeningEnabled = false) }
-    restart { _ui.update { it.copy(state = AssistantState.IDLE, audioLevel = 0f) } }
+    restart { _ui.update { it.copy(state = AssistantState.IDLE) } }
   }
 
   /** Start a turn now. If Aaryan is busy (e.g. speaking), interrupt it first. */
@@ -95,14 +115,7 @@ class AssistantEngine(private val context: Context, private val settings: Settin
   private suspend fun listenLoop() {
     try {
       while (true) {
-        try {
-          waitForWakeWord()
-        } catch (e: MicUnavailableException) {
-          // Mic busy or muted: say so, release the mic, and try again shortly.
-          _ui.update { it.copy(error = e.message + " Retrying…", audioLevel = 0f) }
-          delay(5_000)
-          continue
-        }
+        waitForWakeWord()
         _ui.update { it.copy(error = null) }
         Beep.play() // tell the user we heard them
         runTurn()
@@ -112,8 +125,9 @@ class AssistantEngine(private val context: Context, private val settings: Settin
     } catch (e: Exception) {
       Log.w(TAG, "Listening failed: ${e.message}")
       listeningEnabled = false
+      Microphone.release("listening")
       _ui.update {
-        it.copy(state = AssistantState.IDLE, listeningEnabled = false, audioLevel = 0f,
+        it.copy(state = AssistantState.IDLE, listeningEnabled = false,
           error = "Wake word stopped: ${e.message}")
       }
     }
@@ -126,16 +140,9 @@ class AssistantEngine(private val context: Context, private val settings: Settin
     val s = settings.settings.value
     val ignoreUntil = lastDetection + (s.cooldownSeconds * 1000).toLong()
     try {
-      MicRecorder.frames().first { frame ->
+      Microphone.frames.first { frame ->
         val score = wakeWord.process(frame)
-        _ui.update {
-          it.copy(
-            audioLevel = MicRecorder.level(frame),
-            wakeScore = score,
-            // Real audio is arriving again, so drop any "mic unavailable" message.
-            error = if (it.error?.startsWith("No sound") == true) null else it.error,
-          )
-        }
+        _ui.update { it.copy(wakeScore = score) }
         score >= s.wakeThreshold && System.currentTimeMillis() > ignoreUntil
       }
       lastDetection = System.currentTimeMillis()
@@ -163,7 +170,7 @@ class AssistantEngine(private val context: Context, private val settings: Settin
       }
 
       val t0 = System.currentTimeMillis()
-      _ui.update { it.copy(state = AssistantState.THINKING, audioLevel = 0f) }
+      _ui.update { it.copy(state = AssistantState.THINKING) }
       val text = stt.transcribe(wav) // null = send the audio itself to the LLM
       val turn = if (text != null) UserTurn(text = text) else UserTurn(audioWav = wav)
       val skillLines = mutableListOf<ChatLine>()
@@ -191,7 +198,7 @@ class AssistantEngine(private val context: Context, private val settings: Settin
       Log.w(TAG, "Turn failed: ${e.message}") // message only; never contains the API key
       _ui.update { it.copy(error = e.message ?: e.toString()) }
     } finally {
-      _ui.update { it.copy(state = AssistantState.IDLE, audioLevel = 0f) }
+      _ui.update { it.copy(state = AssistantState.IDLE) }
     }
   }
 
@@ -220,13 +227,20 @@ class AssistantEngine(private val context: Context, private val settings: Settin
     val vad = EnergyVad()
     val frames = mutableListOf<ShortArray>()
     var result = EnergyVad.Result.CONTINUE
-    MicRecorder.frames().first { frame ->
-      frames += frame
-      _ui.update { it.copy(audioLevel = MicRecorder.level(frame)) }
-      result = vad.accept(frame)
-      result != EnergyVad.Result.CONTINUE // returning true stops the mic
+    Microphone.hold("turn") // usually already open (screen/listening); this covers the rest
+    try {
+      // The time limit covers the case where the mic delivers nothing at all.
+      withTimeoutOrNull(RECORD_TIMEOUT_MS) {
+        Microphone.frames.first { frame ->
+          frames += frame
+          result = vad.accept(frame)
+          result != EnergyVad.Result.CONTINUE // true = stop reading
+        }
+      }
+    } finally {
+      Microphone.release("turn")
     }
-    if (result == EnergyVad.Result.NO_SPEECH) return null
+    if (result != EnergyVad.Result.END_OF_SPEECH) return null
     return Wav.fromPcm(Wav.shortsToBytes(frames), MicRecorder.SAMPLE_RATE)
   }
 
@@ -238,5 +252,6 @@ class AssistantEngine(private val context: Context, private val settings: Settin
 
   private companion object {
     const val TAG = "AssistantEngine"
+    const val RECORD_TIMEOUT_MS = 25_000L
   }
 }

@@ -29,6 +29,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.aaryan.odiachat.MainViewModel
+import com.aaryan.odiachat.audio.Microphone
 
 private enum class Screen(val label: String, val icon: ImageVector) {
   HOME("Home", Icons.Default.Home),
@@ -58,7 +59,10 @@ fun AppScaffold(vm: MainViewModel = viewModel()) {
   var pendingAction by remember { mutableStateOf<(() -> Unit)?>(null) }
   val permissionLauncher =
     rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { result ->
-      if (result[Manifest.permission.RECORD_AUDIO] == true) pendingAction?.invoke()
+      if (result[Manifest.permission.RECORD_AUDIO] == true) {
+        Microphone.hold("screen") // first time: start holding the mic now that we're allowed to
+        pendingAction?.invoke()
+      }
       pendingAction = null
     }
   fun hasPermission(p: String) = ContextCompat.checkSelfPermission(context, p) == PackageManager.PERMISSION_GRANTED

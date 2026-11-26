@@ -112,6 +112,17 @@ fun SettingsScreen(
         }
         Switch(draft.googleSearch, { draft = draft.copy(googleSearch = it) })
       }
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+          Text("Keep screen on while the app is open")
+          Text(
+            "Stops the screensaver (or another app) from taking over, so Aaryan keeps the " +
+              "microphone. Turn off on a phone to save battery.",
+            style = MaterialTheme.typography.bodySmall,
+          )
+        }
+        Switch(draft.keepScreenOn, { draft = draft.copy(keepScreenOn = it) })
+      }
 
       // --- Wake word ---
       Text("Wake word threshold: ${fmt(draft.wakeThreshold)} (higher = fewer false triggers)")

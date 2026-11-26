@@ -1,6 +1,14 @@
 package com.aaryan.odiachat
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.os.Bundle
+import android.view.WindowManager
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.launch
+import com.aaryan.odiachat.audio.Microphone
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -14,9 +22,32 @@ import androidx.compose.material3.lightColorScheme
 import com.aaryan.odiachat.ui.AppScaffold
 
 class MainActivity : ComponentActivity() {
+  /** Hold the microphone the whole time the app is visible, so no other app takes it. */
+  override fun onStart() {
+    super.onStart()
+    if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+      Microphone.hold("screen")
+    }
+  }
+
+  override fun onStop() {
+    Microphone.release("screen") // listening (if on) keeps its own hold in the background
+    super.onStop()
+  }
+
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
     enableEdgeToEdge()
+    // Keep the screen on while the app is visible (if enabled in Settings).
+    val settings = (application as OdiaChatApp).settings.settings
+    lifecycleScope.launch {
+      repeatOnLifecycle(Lifecycle.State.STARTED) {
+        settings.collect { s ->
+          if (s.keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+          else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+      }
+    }
     setContent {
       MaterialTheme(colorScheme = if (isSystemInDarkTheme()) darkColorScheme() else lightColorScheme()) {
         Surface(Modifier.fillMaxSize()) { AppScaffold() }

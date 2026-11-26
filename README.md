@@ -117,7 +117,9 @@ While listening, the app keeps the microphone open and runs three small neural n
 - No Google Play Services is needed. LiteRT (TFLite) and the Gemini calls are plain libraries/HTTPS.
 - Sideloaded apps only get the basic microphone, not the far-field array that "Hey Portal" uses, so speak within a metre or two.
 - The app leaves the top 64 dp free for Portal's back/home overlay.
-- **Only one app can record at a time** (Android 10). If another app keeps the microphone open, the app shows *"No sound from the microphone… Retrying"* and keeps trying every 5 s. On the test Portal, Android gave the mic to this app, including in the background, but that isn't guaranteed.
+- **Only one app can record at a time** (Android 10). The app therefore opens the microphone **once** and keeps it open while the app is on screen or while "Hey Aaryan" listening is on (`audio/Microphone.kt`). Listening, recording and the level meter all share that one recording, so another app can't grab the mic in between.
+- **Keep screen on** (Settings, on by default): stops the Portal's screensaver. Without it, another app's dashboard can come to the front when the screen sleeps and take the mic.
+- If the mic is taken anyway, the app shows *"No sound from the microphone… Retrying"* and reopens it every 3 s.
 
 ## Tools
 
