@@ -21,6 +21,7 @@ data class AppSettings(
   val language: String = "Odia",       // default reply language
   val googleSearch: Boolean = false,   // Gemini's built-in search; needs billing on the API key
   val keepScreenOn: Boolean = true,    // stay in front (and keep the mic) while the app is open
+  val haKeepAwakeEntity: String = "",  // e.g. number.portal_screen_timeout_minutes (see HaKeepAwake)
   val systemPrompt: String = DEFAULT_SYSTEM_PROMPT,
 )
 
@@ -81,6 +82,7 @@ class SettingsRepository(context: Context) {
       language = prefs.getString("language", d.language)!!,
       googleSearch = prefs.getBoolean("googleSearch", d.googleSearch),
       keepScreenOn = prefs.getBoolean("keepScreenOn", d.keepScreenOn),
+      haKeepAwakeEntity = prefs.getString("haKeepAwakeEntity", d.haKeepAwakeEntity)!!,
       systemPrompt = prefs.getString("systemPrompt", d.systemPrompt)!!,
     )
   }
@@ -96,6 +98,7 @@ class SettingsRepository(context: Context) {
       .putString("language", s.language)
       .putBoolean("googleSearch", s.googleSearch)
       .putBoolean("keepScreenOn", s.keepScreenOn)
+      .putString("haKeepAwakeEntity", s.haKeepAwakeEntity.trim())
       .putString("systemPrompt", s.systemPrompt)
       .apply()
     _settings.value = load()

@@ -7,6 +7,7 @@ import android.view.WindowManager
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import com.aaryan.odiachat.audio.Microphone
 import androidx.activity.ComponentActivity
@@ -45,6 +46,16 @@ class MainActivity : ComponentActivity() {
         settings.collect { s ->
           if (s.keepScreenOn) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
           else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+      }
+    }
+    // Restart another app's Home Assistant screen-timeout every 3 minutes while we're visible.
+    val keepAwake = HaKeepAwake((application as OdiaChatApp).settings)
+    lifecycleScope.launch {
+      repeatOnLifecycle(Lifecycle.State.STARTED) {
+        while (true) {
+          keepAwake.ping()
+          delay(3 * 60_000L)
         }
       }
     }

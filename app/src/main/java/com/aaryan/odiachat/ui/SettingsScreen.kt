@@ -123,6 +123,16 @@ fun SettingsScreen(
         }
         Switch(draft.keepScreenOn, { draft = draft.copy(keepScreenOn = it) })
       }
+      OutlinedTextField(
+        draft.haKeepAwakeEntity, { draft = draft.copy(haKeepAwakeEntity = it) },
+        label = { Text("Home Assistant screen-timeout entity (optional)") },
+        placeholder = { Text("number.portal_screen_timeout_minutes") },
+        supportingText = {
+          Text("If another app turns the screen off after a timeout it reports to Home Assistant, " +
+            "Aaryan restarts that countdown every 3 minutes while it's on screen. Uses the MCP server ending in /api/mcp.")
+        },
+        singleLine = true, modifier = Modifier.fillMaxWidth(),
+      )
 
       // --- Wake word ---
       Text("Wake word threshold: ${fmt(draft.wakeThreshold)} (higher = fewer false triggers)")

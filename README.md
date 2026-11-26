@@ -119,6 +119,7 @@ While listening, the app keeps the microphone open and runs three small neural n
 - The app leaves the top 64 dp free for Portal's back/home overlay.
 - **Only one app can record at a time** (Android 10). The app therefore opens the microphone **once** and keeps it open while the app is on screen or while "Hey Aaryan" listening is on (`audio/Microphone.kt`). Listening, recording and the level meter all share that one recording, so another app can't grab the mic in between.
 - **Keep screen on** (Settings, on by default): stops the Portal's screensaver. Without it, another app's dashboard can come to the front when the screen sleeps and take the mic.
+- **Another app's screen timeout:** some Home Assistant display apps lock the screen after N "idle" minutes and bring their dashboard to the front, even while you're talking to Aaryan. If that timeout is a Home Assistant `number` entity, put it in Settings → *Home Assistant screen-timeout entity* (e.g. `number.portal_screen_timeout_minutes`). While Aaryan is on screen it re-sends the same value every 3 minutes, which restarts the other app's countdown without changing its settings (`HaKeepAwake.kt`).
 - If the mic is taken anyway, the app shows *"No sound from the microphone… Retrying"* and reopens it every 3 s.
 
 ## Tools
