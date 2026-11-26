@@ -46,6 +46,16 @@ export JAVA_HOME="/c/Program Files/Android/Android Studio/jbr"
 
 Or open the folder in Android Studio and press Run.
 
+## Release build (to share or install without a cable)
+
+```bash
+./gradlew assembleRelease   # -> app/build/outputs/apk/release/app-release.apk
+```
+
+It's signed with the key in `~/.android/odia-voice-chat/` (`release.jks` + `keystore.properties`), which is **outside the repo and must never be committed**. Back these two files up: updates to an installed release build must be signed with the same key, otherwise Android refuses the update and the app has to be uninstalled first (losing its settings). Debug and release builds are signed differently, so they can't replace each other either.
+
+**Installing on a phone without Developer options:** copy the APK to the phone (USB file transfer, Google Drive, email…), open it from the Files app, and allow *Install unknown apps* for that app when Android asks. Work-managed phones may block this.
+
 ## Install / sideload
 
 1. On the phone or tablet, enable **Developer options → USB debugging**.
