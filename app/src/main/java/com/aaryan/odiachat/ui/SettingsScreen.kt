@@ -114,6 +114,17 @@ fun SettingsScreen(
       }
       Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
+          Text("Continue the conversation")
+          Text(
+            "After each reply Aaryan beeps and listens again, so you can ask a follow-up without " +
+              "saying \"Hey Aaryan\". Stay quiet for a few seconds to end the conversation.",
+            style = MaterialTheme.typography.bodySmall,
+          )
+        }
+        Switch(draft.followUp, { draft = draft.copy(followUp = it) })
+      }
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
           Text("Keep screen on while the app is open")
           Text(
             "Stops the screensaver (or another app) from taking over, so Aaryan keeps the " +

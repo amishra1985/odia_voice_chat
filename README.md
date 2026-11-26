@@ -66,6 +66,7 @@ Or open the folder in Android Studio and press Run.
    - The key is encrypted on the device (Android Keystore). It's never put in the code or logs.
 2. On **Home**, tap **Start listening for "Hey Aaryan"**. Allow the microphone (and notifications on Android 13+).
 3. Say **"Hey Aaryan"**, wait for the beep, and ask your question. **Push to talk** skips the wake word.
+4. After Aaryan answers it **beeps again and listens for a follow-up**, so there's no need to repeat the wake word. Stay quiet for about 6 seconds and it goes back to waiting for "Hey Aaryan". You can turn this off in Settings → *Continue the conversation*.
 
 ### Settings
 

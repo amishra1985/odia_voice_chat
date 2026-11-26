@@ -93,7 +93,7 @@ class AssistantEngine(private val context: Context, private val settings: Settin
 
   /** Start a turn now. If Aaryan is busy (e.g. speaking), interrupt it first. */
   fun pushToTalk() = restart {
-    runTurn()
+    conversation()
     if (listeningEnabled) listenLoop()
   }
 
@@ -118,7 +118,7 @@ class AssistantEngine(private val context: Context, private val settings: Settin
         waitForWakeWord()
         _ui.update { it.copy(error = null) }
         Beep.play() // tell the user we heard them
-        runTurn()
+        conversation()
       }
     } catch (e: CancellationException) {
       throw e
@@ -160,13 +160,31 @@ class AssistantEngine(private val context: Context, private val settings: Settin
     _ui.update { it.copy(transcript = emptyList(), error = null) }
   }
 
-  private suspend fun runTurn() {
+  /**
+   * A conversation: one turn, then (if "Continue conversation" is on) keep listening for
+   * follow-up questions without the wake word, until you stay quiet for a few seconds.
+   */
+  private suspend fun conversation() {
+    var followUp = false
+    while (runTurn(followUp) && settings.settings.value.followUp) {
+      followUp = true
+    }
+  }
+
+  /** One question and answer. Returns true if Aaryan answered (so a follow-up makes sense). */
+  private suspend fun runTurn(followUp: Boolean = false): Boolean {
+    var answered = false
     try {
+      if (followUp) {
+        delay(300)  // let the room go quiet after Aaryan's voice, so it isn't recorded
+        Beep.play() // "your turn"
+      }
       _ui.update { it.copy(state = AssistantState.RECORDING, error = null) }
       val wav = recordUtterance()
       if (wav == null) {
-        _ui.update { it.copy(error = "I didn't hear anything.") }
-        return
+        // Silence after a reply just ends the conversation; on a first turn it's worth saying.
+        if (!followUp) _ui.update { it.copy(error = "I didn't hear anything.") }
+        return false
       }
 
       val t0 = System.currentTimeMillis()
@@ -192,6 +210,7 @@ class AssistantEngine(private val context: Context, private val settings: Settin
         Log.i(TAG, "Timing: LLM ${t1 - t0} ms, TTS first audio ${t2 - t1} ms, total ${t2 - t0} ms")
         _ui.update { it.copy(state = AssistantState.SPEAKING) }
       }
+      answered = true
     } catch (e: CancellationException) {
       throw e // normal: the user pressed stop or started a new turn
     } catch (e: Exception) {
@@ -200,6 +219,7 @@ class AssistantEngine(private val context: Context, private val settings: Settin
     } finally {
       _ui.update { it.copy(state = AssistantState.IDLE) }
     }
+    return answered
   }
 
   /**
