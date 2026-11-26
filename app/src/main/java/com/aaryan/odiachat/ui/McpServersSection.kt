@@ -66,7 +66,11 @@ fun McpServersSection(
     OutlinedTextField(name, { name = it }, label = { Text("Name, e.g. home_assistant") },
       singleLine = true, modifier = Modifier.fillMaxWidth())
     OutlinedTextField(url, { url = it }, label = { Text("URL, e.g. http://192.168.0.10:8123/api/mcp") },
-      singleLine = true, modifier = Modifier.fillMaxWidth())
+      singleLine = true, modifier = Modifier.fillMaxWidth(),
+      isError = url.isNotBlank() && !isValidUrl(url.trim()),
+      supportingText = if (url.isNotBlank() && !isValidUrl(url.trim())) {
+        { Text("Not a valid URL (check the ':' before the port)") }
+      } else null)
     OutlinedTextField(token, { token = it }, label = { Text("Bearer token (optional)") },
       singleLine = true, visualTransformation = PasswordVisualTransformation(), modifier = Modifier.fillMaxWidth())
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -75,7 +79,7 @@ fun McpServersSection(
           onAdd(McpServerConfig(McpSkill.cleanName(name.trim()), url.trim(), token.trim()))
           name = ""; url = ""; token = ""
         },
-        enabled = name.isNotBlank() && url.startsWith("http"),
+        enabled = name.isNotBlank() && isValidUrl(url.trim()),
         modifier = Modifier.heightIn(min = 64.dp),
       ) { Text("Add server") }
       OutlinedButton(onClick = onTest, enabled = servers.isNotEmpty(), modifier = Modifier.heightIn(min = 64.dp)) {
@@ -84,4 +88,12 @@ fun McpServersSection(
     }
     testResult?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
   }
+}
+
+/** http(s)://host[:port]/path with a real host and, if given, a numeric port. */
+private fun isValidUrl(text: String): Boolean = try {
+  val u = java.net.URI(text)
+  (u.scheme == "http" || u.scheme == "https") && !u.host.isNullOrBlank()
+} catch (e: Exception) {
+  false
 }
