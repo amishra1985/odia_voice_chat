@@ -26,6 +26,8 @@ mic (16 kHz, 80 ms frames)
 | `gemini/` | Gemini implementations using the Interactions API (`POST /v1beta/interactions`). |
 | `wakeword/OpenWakeWordDetector.kt` | The openWakeWord streaming pipeline (see `tools/wakeword_reference.py` for the Python version). |
 | `audio/` | Mic capture, voice activity detection, WAV helpers, playback, beep. |
+| `skills/` | Built-in skills and `SkillRegistry` (which also loads MCP tools). |
+| `mcp/` | Minimal MCP client (Streamable HTTP) and `McpSkill`, which turns each MCP tool into a skill. |
 | `ListeningService.kt` | Foreground service of type `microphone`, so listening continues in the background. |
 | `settings/SettingsRepository.kt` | Settings. The API key is stored with EncryptedSharedPreferences. |
 
@@ -77,6 +79,29 @@ Or open the folder in Android Studio and press Run.
 | Wake word threshold | 0.5 | The Home screen shows the live score while listening. Raise it if it triggers by mistake, lower it if it misses you. |
 | Wake word cooldown | 2 s | Ignores repeat detections. |
 | System prompt | Aaryan, short spoken Odia replies | Editable; "Reset" restores the default. |
+
+## Skills (tools the LLM can use)
+
+Gemini decides when to use a skill. The app runs it and sends the result back, and Gemini answers in Odia. Each skill call appears in the conversation as a small "🔧" line.
+
+| Skill | Try saying |
+|---|---|
+| `get_current_time` | "ଏବେ କେତେ ବାଜିଲା?" / "What's the date today?" |
+| `timer` | "Set a 5 minute timer for the tea." It beeps and speaks when done (while the app is running). |
+| `set_volume` | "Set the volume to 40%." / "Louder." |
+| `open_app` | "Open YouTube." (Only while the app is on screen; Android blocks this from the background.) |
+| `notes` | "Add milk to my shopping list." / "What's on my list?" |
+| Google Search | "Who won yesterday's match?" Switch it on in Settings. **Needs billing enabled** on your Gemini API key (5,000 free searches/month, then paid). Without billing, Gemini answers "quota exceeded". |
+| **Your MCP servers** | Every tool from the servers you add in Settings → MCP servers. |
+
+**Adding your own skill:** create a class in `skills/` that implements `Skill` (name, description, a JSON Schema for its parameters, and `run()`), then add it to the list in `SkillRegistry.kt`. `TimeSkill.kt` is the simplest example.
+
+**MCP servers:** the app itself is the MCP client (Streamable HTTP, spec 2025-06-18), so servers on your home network work. Gemini's own remote-MCP feature can't reach them and doesn't support the fast Gemini 3 models. In Settings → MCP servers, enter a name, the URL and an optional Bearer token, then press **Test servers**. Tokens are stored encrypted.
+
+- **Home Assistant:** enable the "Model Context Protocol" integration (Settings → System → AI, or Add Integration → Model Context Protocol). Then add the URL `http://<your-ha>:8123/api/mcp` with a long-lived access token (HA profile → Security → Long-lived access tokens). Only entities exposed to voice assistants can be controlled.
+- **Public demo server for testing:** `https://gemini-api-demos.uc.r.appspot.com/mcp` (weather and rain forecast).
+
+Each round of skill calls adds about 1.5–5 s to the reply.
 
 ## Battery impact of always-on listening
 

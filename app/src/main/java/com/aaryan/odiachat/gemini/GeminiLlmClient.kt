@@ -1,8 +1,11 @@
 package com.aaryan.odiachat.gemini
 
 import android.util.Base64
+import android.util.Log
+import kotlinx.coroutines.CancellationException
 import com.aaryan.odiachat.providers.LlmClient
 import com.aaryan.odiachat.providers.LlmReply
+import com.aaryan.odiachat.providers.Skill
 import com.aaryan.odiachat.providers.UserTurn
 import com.aaryan.odiachat.settings.SettingsRepository
 import org.json.JSONArray
@@ -16,6 +19,8 @@ import org.json.JSONObject
  *
  * We ask for JSON output {"transcript", "reply"} so one call gives us both what the user
  * said (for the on-screen transcript) and the answer.
+ *
+ * Skills are sent as Gemini "function" tools; see the skill loop in [send].
  */
 class GeminiLlmClient(private val settings: SettingsRepository) : LlmClient {
   private var lastInteractionId: String? = null
@@ -24,8 +29,13 @@ class GeminiLlmClient(private val settings: SettingsRepository) : LlmClient {
     lastInteractionId = null
   }
 
-  override suspend fun send(turn: UserTurn, systemPrompt: String): LlmReply {
-    val input = JSONArray()
+  override suspend fun send(
+    turn: UserTurn,
+    systemPrompt: String,
+    skills: List<Skill>,
+    onSkillCall: (name: String, args: JSONObject) -> Unit,
+  ): LlmReply {
+    var input = JSONArray()
     turn.text?.let { input.put(JSONObject().put("type", "text").put("text", it)) }
     turn.audioWav?.let {
       input.put(
@@ -35,19 +45,75 @@ class GeminiLlmClient(private val settings: SettingsRepository) : LlmClient {
           .put("mime_type", "audio/wav")
       )
     }
+    val tools = toolsJson(skills)
 
-    val s = settings.settings.value
-    val body = JSONObject()
-      .put("model", s.chatModel)
-      .put("system_instruction", systemPrompt) // must be re-sent every turn
-      .put("response_format", RESPONSE_FORMAT)
-      .put("generation_config", JSONObject().put("thinking_level", s.thinkingLevel))
-      .put("input", input)
-    lastInteractionId?.let { body.put("previous_interaction_id", it) }
+    // Skill loop: if Gemini answers with "function_call" steps, run those skills and send the
+    // results back as "function_result" items, until it gives its final answer.
+    repeat(MAX_SKILL_ROUNDS + 1) {
+      val s = settings.settings.value
+      val body = JSONObject()
+        .put("model", s.chatModel)
+        .put("system_instruction", systemPrompt) // must be re-sent every request
+        .put("response_format", RESPONSE_FORMAT)
+        .put("generation_config", JSONObject().put("thinking_level", s.thinkingLevel))
+        .put("input", input)
+      if (tools.length() > 0) body.put("tools", tools) // also re-sent every request
+      lastInteractionId?.let { body.put("previous_interaction_id", it) }
 
-    val response = GeminiHttp.post(settings.apiKey(), body)
-    lastInteractionId = response.optString("id").ifEmpty { null }
+      val response = GeminiHttp.post(settings.apiKey(), body)
+      lastInteractionId = response.optString("id").ifEmpty { null }
 
+      val calls = GeminiHttp.steps(response, "function_call")
+      if (calls.isEmpty()) return parseReply(response)
+
+      input = JSONArray()
+      for (call in calls) {
+        val name = call.optString("name")
+        val args = call.optJSONObject("arguments") ?: JSONObject()
+        onSkillCall(name, args)
+        val result = runSkill(skills.firstOrNull { it.name == name }, name, args)
+        input.put(
+          JSONObject()
+            .put("type", "function_result")
+            .put("name", name)
+            .put("call_id", call.optString("id"))
+            .put("result", JSONArray().put(JSONObject().put("type", "text").put("text", result)))
+        )
+      }
+    }
+    throw GeminiException("Gave up after $MAX_SKILL_ROUNDS rounds of skill calls.")
+  }
+
+  /** Run a skill; errors become text for Gemini (it can then explain or try something else). */
+  private suspend fun runSkill(skill: Skill?, name: String, args: JSONObject): String {
+    if (skill == null) return "Error: there is no skill called $name."
+    return try {
+      skill.run(args).ifBlank { "Done." }
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      Log.w(TAG, "Skill $name failed: ${e.message}")
+      "Error: ${e.message}"
+    }
+  }
+
+  /** Skills as Gemini "function" tools, plus Google Search if switched on in Settings. */
+  private fun toolsJson(skills: List<Skill>): JSONArray {
+    val tools = JSONArray()
+    for (skill in skills) {
+      tools.put(
+        JSONObject()
+          .put("type", "function")
+          .put("name", skill.name)
+          .put("description", skill.description)
+          .put("parameters", skill.parameters)
+      )
+    }
+    if (settings.settings.value.googleSearch) tools.put(JSONObject().put("type", "google_search"))
+    return tools
+  }
+
+  private fun parseReply(response: JSONObject): LlmReply {
     val text = GeminiHttp.outputContent(response, "text").joinToString("") { it.optString("text") }
     if (text.isBlank()) throw GeminiException("Gemini returned an empty answer.")
     return try {
@@ -59,6 +125,8 @@ class GeminiLlmClient(private val settings: SettingsRepository) : LlmClient {
   }
 
   private companion object {
+    const val TAG = "GeminiLlmClient"
+    const val MAX_SKILL_ROUNDS = 5
     val RESPONSE_FORMAT: JSONObject = JSONObject(
       """
       {"type": "text", "mime_type": "application/json",

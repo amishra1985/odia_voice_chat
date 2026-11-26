@@ -111,6 +111,16 @@ private fun Transcript(lines: List<ChatLine>, onClear: () -> Unit, modifier: Mod
     LaunchedEffect(lines.size) { listState.animateScrollToItem(lines.lastIndex) } // follow newest
     LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(8.dp)) {
       items(lines) { line ->
+        if (line.isSkill) {
+          // A skill call, e.g. "🔧 timer {"action":"start","seconds":300}": small and dim.
+          Text(
+            line.text,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 12.dp),
+          )
+          return@items
+        }
         Card(
           colors = if (line.fromUser) CardDefaults.cardColors()
           else CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),

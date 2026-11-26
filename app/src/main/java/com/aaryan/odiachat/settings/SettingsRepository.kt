@@ -5,6 +5,9 @@ import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import com.aaryan.odiachat.mcp.McpServerConfig
+import org.json.JSONArray
+import org.json.JSONObject
 
 /** All user settings except the API key (which is kept separately, encrypted). */
 data class AppSettings(
@@ -16,6 +19,7 @@ data class AppSettings(
   val wakeThreshold: Float = 0.5f,     // classifier score (0..1) needed to trigger
   val cooldownSeconds: Float = 2f,     // ignore further detections for this long
   val language: String = "Odia",       // default reply language
+  val googleSearch: Boolean = false,   // Gemini's built-in search; needs billing on the API key
   val systemPrompt: String = DEFAULT_SYSTEM_PROMPT,
 )
 
@@ -74,6 +78,7 @@ class SettingsRepository(context: Context) {
       wakeThreshold = prefs.getFloat("wakeThreshold", d.wakeThreshold),
       cooldownSeconds = prefs.getFloat("cooldownSeconds", d.cooldownSeconds),
       language = prefs.getString("language", d.language)!!,
+      googleSearch = prefs.getBoolean("googleSearch", d.googleSearch),
       systemPrompt = prefs.getString("systemPrompt", d.systemPrompt)!!,
     )
   }
@@ -87,10 +92,35 @@ class SettingsRepository(context: Context) {
       .putFloat("wakeThreshold", s.wakeThreshold)
       .putFloat("cooldownSeconds", s.cooldownSeconds)
       .putString("language", s.language)
+      .putBoolean("googleSearch", s.googleSearch)
       .putString("systemPrompt", s.systemPrompt)
       .apply()
     _settings.value = load()
   }
+
+  // --- MCP servers (stored encrypted, because they can contain access tokens) ---
+
+  private val _mcpServers = MutableStateFlow(loadMcpServers())
+  val mcpServers: StateFlow<List<McpServerConfig>> = _mcpServers
+
+  private fun loadMcpServers(): List<McpServerConfig> {
+    val json = JSONArray(securePrefs.getString("mcpServers", "[]"))
+    return List(json.length()) {
+      val o = json.getJSONObject(it)
+      McpServerConfig(o.getString("name"), o.getString("url"), o.optString("token"))
+    }
+  }
+
+  private fun saveMcpServers(list: List<McpServerConfig>) {
+    val json = JSONArray(list.map { JSONObject().put("name", it.name).put("url", it.url).put("token", it.token) })
+    securePrefs.edit().putString("mcpServers", json.toString()).apply()
+    _mcpServers.value = list
+  }
+
+  fun addMcpServer(server: McpServerConfig) =
+    saveMcpServers(_mcpServers.value.filter { it.name != server.name } + server)
+
+  fun removeMcpServer(name: String) = saveMcpServers(_mcpServers.value.filter { it.name != name })
 
   /** The API key. Never log this value. */
   fun apiKey(): String = securePrefs.getString("geminiApiKey", "") ?: ""

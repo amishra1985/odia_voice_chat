@@ -48,6 +48,8 @@ fun AppScaffold(vm: MainViewModel = viewModel()) {
   val ui by vm.ui.collectAsStateWithLifecycle()
   val settings by vm.settings.collectAsStateWithLifecycle()
   val hasApiKey by vm.hasApiKey.collectAsStateWithLifecycle()
+  val mcpServers by vm.mcpServers.collectAsStateWithLifecycle()
+  val mcpTestResult by vm.mcpTestResult.collectAsStateWithLifecycle()
 
   // Ask for permissions the first time they're needed, then run the action.
   // The microphone is required; notifications (Android 13+) are optional - without them
@@ -102,6 +104,11 @@ fun AppScaffold(vm: MainViewModel = viewModel()) {
           hasApiKey = hasApiKey,
           onSave = vm::saveSettings,
           onSaveApiKey = vm::saveApiKey,
+          mcpServers = mcpServers,
+          mcpTestResult = mcpTestResult,
+          onAddMcpServer = vm::addMcpServer,
+          onRemoveMcpServer = vm::removeMcpServer,
+          onTestMcpServers = vm::testMcpServers,
         )
       }
     }

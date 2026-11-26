@@ -34,7 +34,10 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
+import com.aaryan.odiachat.mcp.McpServerConfig
 import com.aaryan.odiachat.settings.AppSettings
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Switch
 import com.aaryan.odiachat.settings.DEFAULT_SYSTEM_PROMPT
 import com.aaryan.odiachat.settings.GEMINI_VOICES
 import com.aaryan.odiachat.settings.LANGUAGES
@@ -51,6 +54,11 @@ fun SettingsScreen(
   hasApiKey: Boolean,
   onSave: (AppSettings) -> Unit,
   onSaveApiKey: (String) -> Unit,
+  mcpServers: List<McpServerConfig>,
+  mcpTestResult: String?,
+  onAddMcpServer: (McpServerConfig) -> Unit,
+  onRemoveMcpServer: (String) -> Unit,
+  onTestMcpServers: () -> Unit,
 ) {
   var draft by remember(saved) { mutableStateOf(saved) }
   var newKey by remember { mutableStateOf("") }
@@ -94,6 +102,16 @@ fun SettingsScreen(
         label = { Text("Speech (TTS) model") }, singleLine = true, modifier = Modifier.fillMaxWidth())
       Dropdown("Voice", draft.voice, GEMINI_VOICES) { draft = draft.copy(voice = it) }
       Dropdown("Reply language", draft.language, LANGUAGES) { draft = draft.copy(language = it) }
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+          Text("Google Search skill")
+          Text(
+            "Lets Aaryan look up news, weather, scores. Needs billing enabled on your Gemini API key.",
+            style = MaterialTheme.typography.bodySmall,
+          )
+        }
+        Switch(draft.googleSearch, { draft = draft.copy(googleSearch = it) })
+      }
 
       // --- Wake word ---
       Text("Wake word threshold: ${fmt(draft.wakeThreshold)} (higher = fewer false triggers)")
@@ -113,6 +131,9 @@ fun SettingsScreen(
         enabled = draft != saved,
         modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp),
       ) { Text("Save settings") }
+
+      HorizontalDivider()
+      McpServersSection(mcpServers, mcpTestResult, onAddMcpServer, onRemoveMcpServer, onTestMcpServers)
     }
   }
 }

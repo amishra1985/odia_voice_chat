@@ -1,9 +1,10 @@
 package com.aaryan.odiachat.providers
 
 import kotlinx.coroutines.flow.Flow
+import org.json.JSONObject
 
 /*
- * The four swappable building blocks of the assistant. Each one is an interface so a
+ * The swappable building blocks of the assistant. Each one is an interface so a
  * different provider (e.g. Sarvam AI for Odia) can be dropped in without touching the rest
  * of the app. Only AssistantEngine decides which implementation is used.
  */
@@ -29,9 +30,31 @@ class UserTurn(val audioWav: ByteArray? = null, val text: String? = null)
 /** The LLM's answer, plus what it heard the user say (for the on-screen transcript). */
 data class LlmReply(val userTranscript: String, val replyText: String)
 
+/**
+ * Something the LLM can do: get the time, set a timer, call a Home Assistant tool, ...
+ * The LLM reads [name], [description] and [parameters] (a JSON Schema) to decide when and
+ * how to call it; the app then calls [run] and sends the returned text back to the LLM.
+ */
+interface Skill {
+  val name: String
+  val description: String
+  val parameters: JSONObject
+  suspend fun run(args: JSONObject): String
+}
+
 /** A chat model that remembers the conversation until [resetConversation] is called. */
 interface LlmClient {
-  suspend fun send(turn: UserTurn, systemPrompt: String): LlmReply
+  /**
+   * Send one user turn. The model may call any of [skills] (possibly several rounds) before
+   * answering; [onSkillCall] is told about each call so the UI can show it.
+   */
+  suspend fun send(
+    turn: UserTurn,
+    systemPrompt: String,
+    skills: List<Skill> = emptyList(),
+    onSkillCall: (name: String, args: JSONObject) -> Unit = { _, _ -> },
+  ): LlmReply
+
   fun resetConversation()
 }
 

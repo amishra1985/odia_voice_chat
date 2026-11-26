@@ -101,6 +101,12 @@ object GeminiHttp {
     error("unreachable")
   }
 
+  /** All top-level steps of [type], e.g. "function_call". */
+  fun steps(response: JSONObject, type: String): List<JSONObject> {
+    val steps = response.optJSONArray("steps") ?: JSONArray()
+    return (0 until steps.length()).map { steps.getJSONObject(it) }.filter { it.optString("type") == type }
+  }
+
   /** All content items of [type] inside the model's output steps (skips "thought" steps). */
   fun outputContent(response: JSONObject, type: String): List<JSONObject> {
     val result = mutableListOf<JSONObject>()

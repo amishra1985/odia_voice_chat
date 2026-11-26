@@ -4,6 +4,10 @@ import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import com.aaryan.odiachat.settings.AppSettings
 import kotlinx.coroutines.flow.StateFlow
+import androidx.lifecycle.viewModelScope
+import com.aaryan.odiachat.mcp.McpServerConfig
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 
 /** Connects the screens to the shared settings and assistant engine. */
 class MainViewModel(app: Application) : AndroidViewModel(app) {
@@ -16,6 +20,17 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
   fun saveSettings(s: AppSettings) = settingsRepo.save(s)
   fun saveApiKey(key: String) = settingsRepo.saveApiKey(key)
+
+  // MCP servers
+  val mcpServers: StateFlow<List<McpServerConfig>> = settingsRepo.mcpServers
+  private val _mcpTestResult = MutableStateFlow<String?>(null)
+  val mcpTestResult: StateFlow<String?> = _mcpTestResult
+  fun addMcpServer(server: McpServerConfig) = settingsRepo.addMcpServer(server)
+  fun removeMcpServer(name: String) = settingsRepo.removeMcpServer(name)
+  fun testMcpServers() {
+    _mcpTestResult.value = "Testing…"
+    viewModelScope.launch { _mcpTestResult.value = engine.skills.testMcpServers() }
+  }
 
   fun pushToTalk() = engine.pushToTalk()
   /** Listening runs in a foreground service so it keeps going in the background. */

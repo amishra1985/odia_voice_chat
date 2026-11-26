@@ -10,7 +10,7 @@ enum class AssistantState(val label: String) {
 }
 
 /** One line of the transcript. */
-data class ChatLine(val fromUser: Boolean, val text: String)
+data class ChatLine(val fromUser: Boolean, val text: String, val isSkill: Boolean = false)
 
 /** Everything the UI needs to draw itself. */
 data class UiState(

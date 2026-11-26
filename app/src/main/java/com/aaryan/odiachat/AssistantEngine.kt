@@ -6,6 +6,7 @@ import com.aaryan.odiachat.audio.Beep
 import com.aaryan.odiachat.audio.MicUnavailableException
 import kotlinx.coroutines.delay
 import com.aaryan.odiachat.providers.WakeWordDetector
+import com.aaryan.odiachat.skills.SkillRegistry
 import com.aaryan.odiachat.wakeword.OpenWakeWordDetector
 import kotlinx.coroutines.cancelAndJoin
 import com.aaryan.odiachat.audio.AudioPlayer
@@ -46,6 +47,11 @@ class AssistantEngine(private val context: Context, private val settings: Settin
   private val wakeWord: WakeWordDetector by lazy { OpenWakeWordDetector(context) } // loaded on first use
 
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+  /** Everything the LLM can do (built-in skills + MCP server tools). */
+  val skills = SkillRegistry(context, settings, scope, onTimerDone = { label ->
+    announce("⏰ $label", "$label ଟାଇମର ଶେଷ ହେଲା।") // "<label> timer finished."
+  })
   private var job: Job? = null       // the one thing running right now (listening or a turn)
   private var listeningEnabled = false
 
@@ -160,12 +166,16 @@ class AssistantEngine(private val context: Context, private val settings: Settin
       _ui.update { it.copy(state = AssistantState.THINKING, audioLevel = 0f) }
       val text = stt.transcribe(wav) // null = send the audio itself to the LLM
       val turn = if (text != null) UserTurn(text = text) else UserTurn(audioWav = wav)
-      val reply = llm.send(turn, systemPrompt())
+      val skillLines = mutableListOf<ChatLine>()
+      val reply = llm.send(turn, systemPrompt(), skills.skills()) { name, args ->
+        skillLines += ChatLine(fromUser = false, text = "🔧 $name $args", isSkill = true)
+      }
       val t1 = System.currentTimeMillis()
       _ui.update {
         it.copy(
           transcript = it.transcript +
             ChatLine(fromUser = true, text = text ?: reply.userTranscript.ifBlank { "(audio)" }) +
+            skillLines +
             ChatLine(fromUser = false, text = reply.replyText)
         )
       }
@@ -183,6 +193,26 @@ class AssistantEngine(private val context: Context, private val settings: Settin
     } finally {
       _ui.update { it.copy(state = AssistantState.IDLE, audioLevel = 0f) }
     }
+  }
+
+  /**
+   * Say something without being asked (e.g. a timer finished). Interrupts whatever is running,
+   * then goes back to listening if it was on.
+   */
+  fun announce(screenText: String, spokenText: String) = restart {
+    try {
+      _ui.update { it.copy(transcript = it.transcript + ChatLine(false, screenText, isSkill = true)) }
+      repeat(3) { Beep.play() }
+      _ui.update { it.copy(state = AssistantState.SPEAKING) }
+      AudioPlayer.play(tts.synthesize(spokenText))
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      Log.w(TAG, "Announcement failed: ${e.message}")
+    } finally {
+      _ui.update { it.copy(state = AssistantState.IDLE) }
+    }
+    if (listeningEnabled) listenLoop()
   }
 
   /** Record until the VAD says you stopped talking. Returns a WAV file, or null if silent. */
