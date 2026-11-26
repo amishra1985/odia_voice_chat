@@ -98,7 +98,7 @@ Gemini decides when to use a skill. The app runs it and sends the result back, a
 
 **MCP servers:** the app itself is the MCP client (Streamable HTTP, spec 2025-06-18), so servers on your home network work. Gemini's own remote-MCP feature can't reach them and doesn't support the fast Gemini 3 models. In Settings → MCP servers, enter a name, the URL and an optional Bearer token, then press **Test servers**. Tokens are stored encrypted.
 
-- **Home Assistant:** enable the "Model Context Protocol" integration (Settings → System → AI, or Add Integration → Model Context Protocol). Then add the URL `http://<your-ha>:8123/api/mcp` with a long-lived access token (HA profile → Security → Long-lived access tokens). Only entities exposed to voice assistants can be controlled.
+- **Home Assistant:** enable the "Model Context Protocol" integration (Settings → System → AI, or Add Integration → Model Context Protocol). Then add the URL `http://<your-ha>:8123/api/mcp` with a long-lived access token (HA profile → Security → Long-lived access tokens). HA's docs only mention OAuth, but a long-lived token as the Bearer token works (tested with HA 2026.11: 22 tools such as HassTurnOn, HassLightSet, GetLiveContext). Only entities exposed to voice assistants (Settings → Voice assistants → Expose) can be controlled.
 - **Public demo server for testing:** `https://gemini-api-demos.uc.r.appspot.com/mcp` (weather and rain forecast).
 
 Each round of skill calls adds about 1.5–5 s to the reply.
