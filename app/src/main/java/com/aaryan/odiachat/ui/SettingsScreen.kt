@@ -41,12 +41,15 @@ import androidx.compose.material3.Switch
 import com.aaryan.odiachat.settings.DEFAULT_SYSTEM_PROMPT
 import com.aaryan.odiachat.settings.GEMINI_VOICES
 import com.aaryan.odiachat.settings.LANGUAGES
+import com.aaryan.odiachat.settings.PROVIDERS
+import com.aaryan.odiachat.settings.PROVIDER_SARVAM
+import com.aaryan.odiachat.settings.SARVAM_SPEAKERS
 import com.aaryan.odiachat.settings.THINKING_LEVELS
 import java.util.Locale
 
 /**
  * Settings form. Edits a local copy ("draft") and only writes it when you press Save.
- * The API key field is always empty: the saved key is never read back into the UI.
+ * API key fields are always empty: saved keys are never read back into the UI.
  */
 @Composable
 fun SettingsScreen(
@@ -54,6 +57,8 @@ fun SettingsScreen(
   hasApiKey: Boolean,
   onSave: (AppSettings) -> Unit,
   onSaveApiKey: (String) -> Unit,
+  hasSarvamKey: Boolean,
+  onSaveSarvamApiKey: (String) -> Unit,
   mcpServers: List<McpServerConfig>,
   mcpTestResult: String?,
   onAddMcpServer: (McpServerConfig) -> Unit,
@@ -63,8 +68,6 @@ fun SettingsScreen(
   onTestCamera: () -> Unit,
 ) {
   var draft by remember(saved) { mutableStateOf(saved) }
-  var newKey by remember { mutableStateOf("") }
-  val focusManager = LocalFocusManager.current
 
   // Center a max-600dp column so it doesn't stretch across a tablet.
   Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -74,35 +77,40 @@ fun SettingsScreen(
     ) {
       Text("Settings", style = MaterialTheme.typography.headlineMedium)
 
-      // --- API key ---
-      Text(if (hasApiKey) "Gemini API key: saved ✓" else "Gemini API key: not set",
-        style = MaterialTheme.typography.titleMedium)
-      Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(
-          value = newKey,
-          onValueChange = { newKey = it },
-          label = { Text(if (hasApiKey) "Replace key" else "Paste key") },
-          singleLine = true,
-          visualTransformation = PasswordVisualTransformation(),
-          keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-          modifier = Modifier.weight(1f),
-        )
-        Button(
-          onClick = { onSaveApiKey(newKey); newKey = ""; focusManager.clearFocus() },
-          enabled = newKey.isNotBlank(),
-          modifier = Modifier.heightIn(min = 64.dp),
-        ) { Text("Save key") }
+      // --- API keys ---
+      ApiKeyRow("Gemini API key", hasApiKey, onSaveApiKey)
+      ApiKeyRow("Sarvam AI API key", hasSarvamKey, onSaveSarvamApiKey)
+
+      // --- Providers: who does each step ---
+      Text("Providers", style = MaterialTheme.typography.titleMedium)
+      Text(
+        "Choose who does each step. Sarvam AI specialises in Indian languages. " +
+          "Sarvam chat only reads text, so it always uses Sarvam speech recognition.",
+        style = MaterialTheme.typography.bodySmall,
+      )
+      Dropdown("Speech recognition (Gemini = Gemini hears your audio)", draft.sttProvider, PROVIDERS) {
+        draft = draft.copy(sttProvider = it)
+      }
+      Dropdown("Chat (the brain)", draft.llmProvider, PROVIDERS) { draft = draft.copy(llmProvider = it) }
+      Dropdown("Voice (text-to-speech)", draft.ttsProvider, PROVIDERS) { draft = draft.copy(ttsProvider = it) }
+      if (draft.llmProvider == PROVIDER_SARVAM) {
+        OutlinedTextField(draft.sarvamChatModel, { draft = draft.copy(sarvamChatModel = it) },
+          label = { Text("Sarvam chat model") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+      }
+      if (draft.ttsProvider == PROVIDER_SARVAM) {
+        Dropdown("Sarvam voice", draft.sarvamSpeaker, SARVAM_SPEAKERS) { draft = draft.copy(sarvamSpeaker = it) }
       }
 
       // --- Models, voice, language ---
+      Text("Gemini", style = MaterialTheme.typography.titleMedium)
       OutlinedTextField(draft.chatModel, { draft = draft.copy(chatModel = it) },
-        label = { Text("Chat model") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+        label = { Text("Gemini chat model") }, singleLine = true, modifier = Modifier.fillMaxWidth())
       Dropdown("Thinking level (lower = faster)", draft.thinkingLevel, THINKING_LEVELS) {
         draft = draft.copy(thinkingLevel = it)
       }
       OutlinedTextField(draft.ttsModel, { draft = draft.copy(ttsModel = it) },
         label = { Text("Speech (TTS) model") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-      Dropdown("Voice", draft.voice, GEMINI_VOICES) { draft = draft.copy(voice = it) }
+      Dropdown("Gemini voice", draft.voice, GEMINI_VOICES) { draft = draft.copy(voice = it) }
       Dropdown("Reply language", draft.language, LANGUAGES) { draft = draft.copy(language = it) }
       Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
@@ -176,6 +184,33 @@ fun SettingsScreen(
       HorizontalDivider()
       McpServersSection(mcpServers, mcpTestResult, onAddMcpServer, onRemoveMcpServer, onTestMcpServers)
     }
+  }
+}
+
+/**
+ * Password field + Save button for an API key. The field is always empty: the saved key is
+ * never read back into the UI.
+ */
+@Composable
+private fun ApiKeyRow(name: String, saved: Boolean, onSave: (String) -> Unit) {
+  var newKey by remember { mutableStateOf("") }
+  val focusManager = LocalFocusManager.current
+  Text(if (saved) "$name: saved ✓" else "$name: not set", style = MaterialTheme.typography.titleMedium)
+  Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    OutlinedTextField(
+      value = newKey,
+      onValueChange = { newKey = it },
+      label = { Text(if (saved) "Replace key" else "Paste key") },
+      singleLine = true,
+      visualTransformation = PasswordVisualTransformation(),
+      keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+      modifier = Modifier.weight(1f),
+    )
+    Button(
+      onClick = { onSave(newKey); newKey = ""; focusManager.clearFocus() },
+      enabled = newKey.isNotBlank(),
+      modifier = Modifier.heightIn(min = 64.dp),
+    ) { Text("Save key") }
   }
 }
 

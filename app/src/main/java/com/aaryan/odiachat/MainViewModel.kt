@@ -16,12 +16,14 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
 
   val settings: StateFlow<AppSettings> = settingsRepo.settings
   val hasApiKey: StateFlow<Boolean> = settingsRepo.hasApiKey
+  val hasSarvamKey: StateFlow<Boolean> = settingsRepo.hasSarvamKey
   val ui: StateFlow<UiState> = engine.ui
 
   fun saveSettings(s: AppSettings) = settingsRepo.save(s)
   /** The Home screen's "Continuous chat" switch (same setting as in Settings). */
   fun setFollowUp(on: Boolean) = settingsRepo.save(settings.value.copy(followUp = on))
   fun saveApiKey(key: String) = settingsRepo.saveApiKey(key)
+  fun saveSarvamApiKey(key: String) = settingsRepo.saveSarvamApiKey(key)
 
   // MCP servers
   val mcpServers: StateFlow<List<McpServerConfig>> = settingsRepo.mcpServers

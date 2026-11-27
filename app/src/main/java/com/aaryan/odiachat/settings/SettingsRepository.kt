@@ -18,6 +18,12 @@ data class AppSettings(
   val thinkingLevel: String = "low",
   val ttsModel: String = "gemini-3.8-flash-tts",
   val voice: String = "Kore",
+  // Which company does each step (see AssistantEngine). Sarvam AI is built for Indian languages.
+  val sttProvider: String = PROVIDER_GEMINI,   // Gemini = no STT step, Gemini hears the audio
+  val llmProvider: String = PROVIDER_GEMINI,
+  val ttsProvider: String = PROVIDER_GEMINI,
+  val sarvamChatModel: String = "sarvam-105b",
+  val sarvamSpeaker: String = "shubh",
   val wakeThreshold: Float = 0.5f,     // classifier score (0..1) needed to trigger
   val cooldownSeconds: Float = 2f,     // ignore further detections for this long
   val language: String = "Odia",       // default reply language
@@ -43,6 +49,18 @@ val GEMINI_VOICES = listOf(
   "Zubenelgenubi", "Vindemiatrix", "Sadachbia", "Sadaltager", "Sulafat",
 )
 
+const val PROVIDER_GEMINI = "Gemini"
+const val PROVIDER_SARVAM = "Sarvam"
+val PROVIDERS = listOf(PROVIDER_GEMINI, PROVIDER_SARVAM)
+
+/** Sarvam "bulbul:v3" speakers (from the Sarvam text-to-speech docs). */
+val SARVAM_SPEAKERS = listOf(
+  "shubh", "aditya", "ritu", "priya", "neha", "rahul", "pooja", "rohan", "simran", "kavya", "amit",
+  "dev", "ishita", "shreya", "ratan", "varun", "manan", "sumit", "roopa", "kabir", "aayan",
+  "ashutosh", "advait", "anand", "tanya", "tarun", "sunny", "mani", "gokul", "vijay", "shruti",
+  "suhani", "mohit", "kavitha", "rehan", "soham", "rupali",
+)
+
 /** Gemini thinking levels. Note: "minimal" is not supported by Gemini 4 models (use "low"). */
 val THINKING_LEVELS = listOf("minimal", "low", "medium", "high")
 
@@ -51,7 +69,7 @@ val LANGUAGES = listOf("Odia", "English", "Hindi", "Bengali")
 /**
  * Loads and saves settings.
  *  - Normal settings: plain SharedPreferences.
- *  - Gemini API key: EncryptedSharedPreferences (AES, key held in the Android Keystore).
+ *  - Gemini and Sarvam API keys: EncryptedSharedPreferences (AES, key held in the Android Keystore).
  *
  * Note: androidx.security-crypto is deprecated upstream but still works. Because only this
  * class touches it, replacing it later (e.g. with direct Keystore use) is a one-file change.
@@ -90,6 +108,11 @@ class SettingsRepository(context: Context) {
       thinkingLevel = prefs.getString("thinkingLevel", d.thinkingLevel)!!,
       ttsModel = prefs.getString("ttsModel", d.ttsModel)!!,
       voice = prefs.getString("voice", d.voice)!!,
+      sttProvider = prefs.getString("sttProvider", d.sttProvider)!!,
+      llmProvider = prefs.getString("llmProvider", d.llmProvider)!!,
+      ttsProvider = prefs.getString("ttsProvider", d.ttsProvider)!!,
+      sarvamChatModel = prefs.getString("sarvamChatModel", d.sarvamChatModel)!!,
+      sarvamSpeaker = prefs.getString("sarvamSpeaker", d.sarvamSpeaker)!!,
       wakeThreshold = prefs.getFloat("wakeThreshold", d.wakeThreshold),
       cooldownSeconds = prefs.getFloat("cooldownSeconds", d.cooldownSeconds),
       language = prefs.getString("language", d.language)!!,
@@ -108,6 +131,11 @@ class SettingsRepository(context: Context) {
       .putString("thinkingLevel", s.thinkingLevel)
       .putString("ttsModel", s.ttsModel.trim())
       .putString("voice", s.voice)
+      .putString("sttProvider", s.sttProvider)
+      .putString("llmProvider", s.llmProvider)
+      .putString("ttsProvider", s.ttsProvider)
+      .putString("sarvamChatModel", s.sarvamChatModel.trim())
+      .putString("sarvamSpeaker", s.sarvamSpeaker)
       .putFloat("wakeThreshold", s.wakeThreshold)
       .putFloat("cooldownSeconds", s.cooldownSeconds)
       .putString("language", s.language)
@@ -145,7 +173,18 @@ class SettingsRepository(context: Context) {
 
   fun removeMcpServer(name: String) = saveMcpServers(_mcpServers.value.filter { it.name != name })
 
-  /** The API key. Never log this value. */
+  private val _hasSarvamKey = MutableStateFlow(sarvamApiKey().isNotEmpty())
+  val hasSarvamKey: StateFlow<Boolean> = _hasSarvamKey
+
+  /** The Sarvam AI API key. Never log this value. */
+  fun sarvamApiKey(): String = securePrefs.getString("sarvamApiKey", "") ?: ""
+
+  fun saveSarvamApiKey(key: String) {
+    securePrefs.edit().putString("sarvamApiKey", key.trim()).apply()
+    _hasSarvamKey.value = key.isNotBlank()
+  }
+
+  /** The Gemini API key. Never log this value. */
   fun apiKey(): String = securePrefs.getString("geminiApiKey", "") ?: ""
 
   fun saveApiKey(key: String) {

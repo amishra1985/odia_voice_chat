@@ -29,9 +29,20 @@ mic (16 kHz, 80 ms frames)
 | `skills/` | Built-in skills and `SkillRegistry` (which also loads MCP tools). |
 | `mcp/` | Minimal MCP client (Streamable HTTP) and `McpSkill`, which turns each MCP tool into a skill. |
 | `ListeningService.kt` | Foreground service of type `microphone`, so listening continues in the background. |
-| `settings/SettingsRepository.kt` | Settings. The API key is stored with EncryptedSharedPreferences. |
+| `sarvam/` | Sarvam AI providers: speech-to-text (Saaras), chat (Sarvam-105B) and text-to-speech (Bulbul). |
+| `settings/SettingsRepository.kt` | Settings. The API keys are stored with EncryptedSharedPreferences. |
 
-**Swapping a provider** (e.g. Sarvam AI if Gemini's Odia isn't good enough): write a class that implements the interface, then change the matching line under `// Providers` in `AssistantEngine.kt`. If you add a real speech-to-text provider, its `transcribe()` returns text and the LLM receives text instead of audio.
+**Providers.** Each step can be done by Gemini or Sarvam AI, chosen in Settings → *Providers*:
+
+| Step | Gemini | Sarvam AI |
+|---|---|---|
+| Speech recognition | none: Gemini hears the audio directly | `saaras:v4`, language auto-detected (Odia = `od-IN`) |
+| Chat | your Gemini chat model | `sarvam-105b`, thinking off for speed, text only (no photos) |
+| Voice | Gemini TTS | `bulbul:v3`, language picked from the reply's script |
+
+Sarvam chat only reads text, so choosing it also switches speech recognition to Sarvam. Get a Sarvam key at dashboard.sarvam.ai.
+
+**Adding another provider**: write a class that implements the interface, then add a branch under `// Providers` in `AssistantEngine.kt`. A real speech-to-text provider's `transcribe()` returns text, and the LLM then receives text instead of audio.
 
 ## Build
 
@@ -82,6 +93,8 @@ It's signed with the key in `~/.android/odia-voice-chat/` (`release.jks` + `keys
 
 | Setting | Default | Notes |
 |---|---|---|
+| Providers | Gemini for all three steps | Switch speech recognition, chat and voice to Sarvam AI separately. Needs a Sarvam API key. |
+| Sarvam voice | `shubh` | Any of the 37 `bulbul:v3` speakers. |
 | Chat model | `gemini-3.5-flash-lite` | ~2 s per reply. `gemini-4-hydrogen` is smarter but was 15+ s in testing (use thinking `low`). |
 | Thinking level | `minimal` | Lower is faster. Gemini 4 models don't support `minimal`. |
 | Speech model | `gemini-3.8-flash-tts` | `gemini-3.8-flash-lite-tts` starts ~0.8 s sooner; compare the Odia quality yourself. |

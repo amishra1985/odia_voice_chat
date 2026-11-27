@@ -22,6 +22,10 @@ import com.aaryan.odiachat.providers.PassThroughSpeechToText
 import com.aaryan.odiachat.providers.SpeechToText
 import com.aaryan.odiachat.providers.TextToSpeech
 import com.aaryan.odiachat.providers.UserTurn
+import com.aaryan.odiachat.sarvam.SarvamLlmClient
+import com.aaryan.odiachat.sarvam.SarvamSpeechToText
+import com.aaryan.odiachat.sarvam.SarvamTextToSpeech
+import com.aaryan.odiachat.settings.PROVIDER_SARVAM
 import com.aaryan.odiachat.settings.SettingsRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -38,14 +42,28 @@ import kotlinx.coroutines.launch
  * The heart of the app: one conversation turn is
  *   record (until you stop talking) -> [SpeechToText] -> [LlmClient] -> [TextToSpeech] -> play.
  *
- * This is the only place that picks provider implementations. To try another provider,
- * change the three lines marked "Providers" below.
+ * This is the only place that picks provider implementations: Gemini or Sarvam AI for each
+ * step, as chosen in Settings (see "Providers" below). Adding another provider = one more
+ * implementation of the interface and one more branch here.
  */
 class AssistantEngine(private val context: Context, private val settings: SettingsRepository) {
-  // Providers
-  private val stt: SpeechToText = PassThroughSpeechToText()
-  private val llm: LlmClient = GeminiLlmClient(settings)
-  private val tts: TextToSpeech = GeminiTextToSpeech(settings)
+  // Providers. Each is created once; Settings decides which one each turn uses.
+  private val geminiStt: SpeechToText = PassThroughSpeechToText() // Gemini hears the audio itself
+  private val sarvamStt: SpeechToText = SarvamSpeechToText(settings)
+  private val geminiLlm: LlmClient = GeminiLlmClient(settings)
+  private val sarvamLlm: LlmClient = SarvamLlmClient(settings)
+  private val geminiTts: TextToSpeech = GeminiTextToSpeech(settings)
+  private val sarvamTts: TextToSpeech = SarvamTextToSpeech(settings)
+
+  private val llm: LlmClient
+    get() = if (settings.settings.value.llmProvider == PROVIDER_SARVAM) sarvamLlm else geminiLlm
+  // Sarvam chat reads text only, so it always needs a real speech-to-text step.
+  private val stt: SpeechToText
+    get() = settings.settings.value.let {
+      if (it.sttProvider == PROVIDER_SARVAM || it.llmProvider == PROVIDER_SARVAM) sarvamStt else geminiStt
+    }
+  private val tts: TextToSpeech
+    get() = if (settings.settings.value.ttsProvider == PROVIDER_SARVAM) sarvamTts else geminiTts
   private val wakeWord: WakeWordDetector by lazy { OpenWakeWordDetector(context) } // loaded on first use
 
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -161,7 +179,8 @@ class AssistantEngine(private val context: Context, private val settings: Settin
 
   fun clearConversation() {
     stop()
-    llm.resetConversation()
+    geminiLlm.resetConversation()
+    sarvamLlm.resetConversation()
     _ui.update { it.copy(transcript = emptyList(), error = null) }
   }
 
@@ -196,6 +215,7 @@ class AssistantEngine(private val context: Context, private val settings: Settin
       val t0 = System.currentTimeMillis()
       _ui.update { it.copy(state = AssistantState.THINKING) }
       val text = stt.transcribe(wav) // null = send the audio itself to the LLM
+      val tStt = System.currentTimeMillis()
       val turn = if (text != null) UserTurn(text = text) else UserTurn(audioWav = wav)
       val skillLines = mutableListOf<ChatLine>()
       val reply = llm.send(turn, systemPrompt(), skills.skills()) { name, args ->
@@ -216,7 +236,8 @@ class AssistantEngine(private val context: Context, private val settings: Settin
 
       AudioPlayer.play(tts.synthesize(reply.replyText)) {
         val t2 = System.currentTimeMillis()
-        Log.i(TAG, "Timing: LLM ${t1 - t0} ms, TTS first audio ${t2 - t1} ms, total ${t2 - t0} ms")
+        Log.i(TAG, "Timing: STT ${tStt - t0} ms, LLM ${t1 - tStt} ms, " +
+          "TTS first audio ${t2 - t1} ms, total ${t2 - t0} ms")
         _ui.update { it.copy(state = AssistantState.SPEAKING) }
       }
       answered = true

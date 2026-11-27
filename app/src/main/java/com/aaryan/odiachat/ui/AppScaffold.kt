@@ -49,6 +49,7 @@ fun AppScaffold(vm: MainViewModel = viewModel()) {
   val ui by vm.ui.collectAsStateWithLifecycle()
   val settings by vm.settings.collectAsStateWithLifecycle()
   val hasApiKey by vm.hasApiKey.collectAsStateWithLifecycle()
+  val hasSarvamKey by vm.hasSarvamKey.collectAsStateWithLifecycle()
   val mcpServers by vm.mcpServers.collectAsStateWithLifecycle()
   val mcpTestResult by vm.mcpTestResult.collectAsStateWithLifecycle()
   val cameraTest by vm.cameraTest.collectAsStateWithLifecycle()
@@ -117,6 +118,8 @@ fun AppScaffold(vm: MainViewModel = viewModel()) {
           hasApiKey = hasApiKey,
           onSave = vm::saveSettings,
           onSaveApiKey = vm::saveApiKey,
+          hasSarvamKey = hasSarvamKey,
+          onSaveSarvamApiKey = vm::saveSarvamApiKey,
           mcpServers = mcpServers,
           mcpTestResult = mcpTestResult,
           onAddMcpServer = vm::addMcpServer,
