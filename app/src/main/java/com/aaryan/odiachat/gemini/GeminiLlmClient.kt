@@ -50,13 +50,17 @@ class GeminiLlmClient(private val settings: SettingsRepository) : LlmClient {
 
     // Skill loop: if Gemini answers with "function_call" steps, run those skills and send the
     // results back as "function_result" items, until it gives its final answer.
-    repeat(MAX_SKILL_ROUNDS + 1) {
+    repeat(MAX_SKILL_ROUNDS + 1) { round ->
       val s = settings.settings.value
+      // Last round: no more skills allowed, so Gemini has to answer with what it has.
+      val lastRound = round == MAX_SKILL_ROUNDS
+      val config = JSONObject().put("thinking_level", s.thinkingLevel)
+      if (lastRound) config.put("tool_choice", "none")
       val body = JSONObject()
         .put("model", s.chatModel)
         .put("system_instruction", systemPrompt) // must be re-sent every request
         .put("response_format", RESPONSE_FORMAT)
-        .put("generation_config", JSONObject().put("thinking_level", s.thinkingLevel))
+        .put("generation_config", config)
         .put("input", input)
       if (tools.length() > 0) body.put("tools", tools) // also re-sent every request
       lastInteractionId?.let { body.put("previous_interaction_id", it) }
@@ -66,6 +70,7 @@ class GeminiLlmClient(private val settings: SettingsRepository) : LlmClient {
 
       val calls = GeminiHttp.steps(response, "function_call")
       if (calls.isEmpty()) return parseReply(response)
+      if (lastRound) throw GeminiException("Gemini kept asking for skills; please ask again.")
 
       input = JSONArray()
       for (call in calls) {
@@ -73,6 +78,7 @@ class GeminiLlmClient(private val settings: SettingsRepository) : LlmClient {
         val args = call.optJSONObject("arguments") ?: JSONObject()
         onSkillCall(name, args)
         val result = runSkill(skills.firstOrNull { it.name == name }, name, args)
+        Log.i(TAG, "Skill $name $args -> ${result.text.take(120)}")
         val content = JSONArray().put(JSONObject().put("type", "text").put("text", result.text))
         result.imageJpeg?.let { jpeg -> // e.g. the camera: let Gemini look at the photo
           content.put(
@@ -91,7 +97,7 @@ class GeminiLlmClient(private val settings: SettingsRepository) : LlmClient {
         )
       }
     }
-    throw GeminiException("Gave up after $MAX_SKILL_ROUNDS rounds of skill calls.")
+    error("unreachable") // the last round always returns or throws above
   }
 
   /** Run a skill; errors become text for Gemini (it can then explain or try something else). */

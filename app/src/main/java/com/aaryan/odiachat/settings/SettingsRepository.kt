@@ -13,7 +13,9 @@ import org.json.JSONObject
 data class AppSettings(
   // Fast model: ~2 s per reply. "gemini-4-hydrogen" is smarter but was 15+ s in testing.
   val chatModel: String = "gemini-3.5-flash-lite",
-  val thinkingLevel: String = "minimal", // less thinking = faster replies
+  // "low": "minimal" is slightly faster but in testing it often answered "I'm checking..."
+  // without calling any skill, or looped on failing skill calls.
+  val thinkingLevel: String = "low",
   val ttsModel: String = "gemini-3.8-flash-tts",
   val voice: String = "Kore",
   val wakeThreshold: Float = 0.5f,     // classifier score (0..1) needed to trigger
@@ -65,6 +67,15 @@ class SettingsRepository(context: Context) {
     EncryptedSharedPreferences.PrefKeyEncryptionScheme.AES256_SIV,
     EncryptedSharedPreferences.PrefValueEncryptionScheme.AES256_GCM,
   )
+
+  init {
+    // One-time update: move saved "minimal" thinking to "low" (see AppSettings.thinkingLevel).
+    if (!prefs.getBoolean("migratedThinkingLow", false)) {
+      val edit = prefs.edit().putBoolean("migratedThinkingLow", true)
+      if (prefs.getString("thinkingLevel", null) == "minimal") edit.putString("thinkingLevel", "low")
+      edit.apply()
+    }
+  }
 
   private val _settings = MutableStateFlow(load())
   val settings: StateFlow<AppSettings> = _settings

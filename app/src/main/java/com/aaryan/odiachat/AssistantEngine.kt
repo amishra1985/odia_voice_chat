@@ -278,7 +278,11 @@ class AssistantEngine(private val context: Context, private val settings: Settin
     val s = settings.settings.value
     return s.systemPrompt +
       "\n\nPreferred reply language: ${s.language} (use it unless the user speaks a different language)." +
-      "\nYou can see through the device camera with the take_photo tool."
+      "\nYou can see through the device camera with the take_photo tool." +
+      "\n\nUsing tools: when a question needs a tool, call it BEFORE you answer; never reply that " +
+      "you are checking or looking. For questions about the home, call GetLiveContext with no " +
+      "arguments (it returns everything at once), then answer from it. If a tool fails twice, " +
+      "stop calling tools and tell the user what you could not do."
   }
 
   private companion object {
