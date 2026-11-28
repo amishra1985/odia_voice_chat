@@ -231,7 +231,9 @@ class AssistantEngine(private val context: Context, private val settings: Settin
       _ui.update { it.copy(state = AssistantState.THINKING) }
       val text = stt.transcribe(wav) // null = send the audio itself to the LLM
       val tStt = System.currentTimeMillis()
-      val turn = if (text != null) UserTurn(text = text) else UserTurn(audioWav = wav)
+      // ODIA_NOTE: without it, a question in Hindi was sometimes answered in Hindi.
+      val turn = if (text != null) UserTurn(text = text, note = ODIA_NOTE)
+      else UserTurn(audioWav = wav, note = ODIA_NOTE)
       val skillLines = mutableListOf<ChatLine>()
       val reply = llm.send(turn, systemPrompt(), skills.skills()) { name, args ->
         skillLines += ChatLine(fromUser = false, text = "🔧 $name $args", isSkill = true)
@@ -323,5 +325,6 @@ class AssistantEngine(private val context: Context, private val settings: Settin
   private companion object {
     const val TAG = "AssistantEngine"
     const val RECORD_TIMEOUT_MS = 25_000L
+    const val ODIA_NOTE = "Reply in Odia script only."
   }
 }

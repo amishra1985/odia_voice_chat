@@ -46,6 +46,7 @@ class GeminiLlmClient(private val settings: SettingsRepository) : LlmClient {
           .put("mime_type", "audio/wav")
       )
     }
+    turn.note?.let { input.put(JSONObject().put("type", "text").put("text", "($it)")) } // after the words
     val tools = toolsJson(skills)
 
     // Skill loop: if Gemini answers with "function_call" steps, run those skills and send the

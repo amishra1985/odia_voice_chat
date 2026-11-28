@@ -36,7 +36,8 @@ class SarvamLlmClient(private val settings: SettingsRepository) : LlmClient {
     val userText = turn.text ?: throw SarvamException("Sarvam chat needs text; turn on Sarvam speech recognition.")
     // Only keep the new messages if the whole turn succeeds, so a failure doesn't leave
     // half a turn (e.g. a tool call without its result) in the history.
-    val newMessages = mutableListOf(JSONObject().put("role", "user").put("content", userText))
+    val content = turn.note?.let { "$userText\n\n($it)" } ?: userText // note goes after the words
+    val newMessages = mutableListOf(JSONObject().put("role", "user").put("content", content))
     val tools = toolsJson(skills)
 
     for (round in 0..MAX_SKILL_ROUNDS) {

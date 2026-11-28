@@ -24,8 +24,13 @@ interface SpeechToText {
   suspend fun transcribe(wav: ByteArray): String?
 }
 
-/** What the user said this turn: either audio, text, or both. */
-class UserTurn(val audioWav: ByteArray? = null, val text: String? = null)
+/**
+ * What the user said this turn: either audio, text, or both.
+ * [note] is a short instruction for the model, sent right after the user's words (it is not
+ * part of what they said). Models follow an instruction placed there much more reliably than
+ * one in the long system prompt; we use it to keep replies in Odia.
+ */
+class UserTurn(val audioWav: ByteArray? = null, val text: String? = null, val note: String? = null)
 
 /** The LLM's answer, plus what it heard the user say (for the on-screen transcript). */
 data class LlmReply(val userTranscript: String, val replyText: String)
