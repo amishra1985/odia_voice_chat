@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Home-screen widget: one "Talk to Aaryan" button (2x1 cells, can be widened). -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="110dp"
+    android:minHeight="40dp"
+    android:targetCellWidth="2"
+    android:targetCellHeight="1"
+    android:resizeMode="horizontal"
+    android:updatePeriodMillis="0"
+    android:initialLayout="@layout/talk_widget"
+    android:previewLayout="@layout/talk_widget"
+    android:description="@string/talk_long"
+    android:widgetCategory="home_screen" />

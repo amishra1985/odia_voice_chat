@@ -89,6 +89,13 @@ It's signed with the key in `~/.android/odia-voice-chat/` (`release.jks` + `keys
 3. Say **"Hey Aaryan"**, wait for the beep, and ask your question. **Push to talk** skips the wake word.
 4. After Aaryan answers it **beeps again and listens for a follow-up**, so there's no need to repeat the wake word. Stay quiet for about 6 seconds and it goes back to waiting for "Hey Aaryan". You can turn this off in Settings → *Continue the conversation*.
 
+### Start a chat from the home screen
+
+- **Shortcut:** long-press the app icon and tap **Talk to Aaryan**. To give it its own icon, drag it onto the home screen.
+- **Widget:** long-press an empty spot on the home screen, choose **Widgets**, find *Odia Voice Chat* and drag **Talk to Aaryan** onto the screen.
+
+Both open the app and start push-to-talk right away. The app has to come to the front, because Android only lets an app use the microphone from the background while "Start listening" (the foreground service) is on. Both send the intent action `com.aaryan.odiachat.action.TALK` (see `TalkWidget.kt`, `res/xml/shortcuts.xml` and `MainActivity.ACTION_TALK`).
+
 ### Settings
 
 | Setting | Default | Notes |

@@ -16,6 +16,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.flow.StateFlow
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -44,7 +46,7 @@ private val isPortal = Build.MODEL.startsWith("Portal")
  * a bottom bar on phones, a side rail on tablets and unfolded foldables. No extra code needed.
  */
 @Composable
-fun AppScaffold(vm: MainViewModel = viewModel()) {
+fun AppScaffold(talkRequests: StateFlow<Int>, vm: MainViewModel = viewModel()) {
   var current by rememberSaveable { mutableStateOf(Screen.HOME) }
   val ui by vm.ui.collectAsStateWithLifecycle()
   val settings by vm.settings.collectAsStateWithLifecycle()
@@ -86,6 +88,15 @@ fun AppScaffold(vm: MainViewModel = viewModel()) {
     } else {
       pendingAction = action
       permissionLauncher.launch(needed.toTypedArray())
+    }
+  }
+
+  // The "Talk to Aaryan" shortcut or widget was tapped: show Home and start a turn.
+  val talkCount by talkRequests.collectAsStateWithLifecycle()
+  LaunchedEffect(talkCount) {
+    if (talkCount > 0) {
+      current = Screen.HOME
+      withPermissions(vm::pushToTalk, wantNotifications = false)
     }
   }
 

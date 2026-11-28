@@ -1,3 +1,5 @@
 <resources>
   <string name="app_name">Odia Voice Chat</string>
+  <string name="talk_short">Talk</string>
+  <string name="talk_long">Talk to Aaryan</string>
 </resources>
