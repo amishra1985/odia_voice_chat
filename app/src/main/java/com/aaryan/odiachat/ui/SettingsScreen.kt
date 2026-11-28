@@ -42,9 +42,8 @@ import com.aaryan.odiachat.mcp.McpServerConfig
 import com.aaryan.odiachat.settings.AppSettings
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Switch
-import com.aaryan.odiachat.settings.DEFAULT_SYSTEM_PROMPT
 import com.aaryan.odiachat.settings.GEMINI_VOICES
-import com.aaryan.odiachat.settings.LANGUAGES
+import com.aaryan.odiachat.settings.Personality
 import com.aaryan.odiachat.settings.PROVIDERS
 import com.aaryan.odiachat.settings.PROVIDER_SARVAM
 import com.aaryan.odiachat.settings.SARVAM_SPEAKERS
@@ -91,6 +90,16 @@ fun SettingsScreen(
     ) {
       Text("Settings", style = MaterialTheme.typography.headlineMedium)
 
+      // --- Aaryan's personality (the prompt itself is fixed; replies are always Odia) ---
+      Text("Aaryan", style = MaterialTheme.typography.titleMedium)
+      Dropdown("Personality", draft.personality, Personality.entries.map { it.label }) {
+        draft = draft.copy(personality = it)
+      }
+      OutlinedTextField(draft.userName, { draft = draft.copy(userName = it) },
+        label = { Text("Your name (optional)") },
+        supportingText = { Text("Aaryan greets you by this name. Replies are always in Odia.") },
+        singleLine = true, modifier = Modifier.fillMaxWidth())
+
       // --- API keys ---
       ApiKeyRow("Gemini API key", hasApiKey, onSaveApiKey)
       ApiKeyRow("Sarvam AI API key", hasSarvamKey, onSaveSarvamApiKey)
@@ -127,7 +136,6 @@ fun SettingsScreen(
       OutlinedTextField(draft.ttsModel, { draft = draft.copy(ttsModel = it) },
         label = { Text("Speech (TTS) model") }, singleLine = true, modifier = Modifier.fillMaxWidth())
       Dropdown("Gemini voice", draft.voice, GEMINI_VOICES) { draft = draft.copy(voice = it) }
-      Dropdown("Reply language", draft.language, LANGUAGES) { draft = draft.copy(language = it) }
       Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
           Text("Google Search skill")
@@ -215,13 +223,6 @@ fun SettingsScreen(
       Slider(draft.wakeThreshold, { draft = draft.copy(wakeThreshold = it) }, valueRange = 0.1f..0.95f)
       Text("Wake word cooldown: ${fmt(draft.cooldownSeconds)} s")
       Slider(draft.cooldownSeconds, { draft = draft.copy(cooldownSeconds = it) }, valueRange = 0.5f..5f)
-
-      // --- System prompt ---
-      OutlinedTextField(draft.systemPrompt, { draft = draft.copy(systemPrompt = it) },
-        label = { Text("System prompt") }, minLines = 4, modifier = Modifier.fillMaxWidth())
-      OutlinedButton(onClick = { draft = draft.copy(systemPrompt = DEFAULT_SYSTEM_PROMPT) }) {
-        Text("Reset prompt to default")
-      }
 
       Button(
         onClick = { onSave(draft) },

@@ -1,6 +1,6 @@
 # Odia Voice Chat ("Hey Aaryan")
 
-A hands-free Android voice assistant that replies in Odia (or the language you speak).
+A hands-free Android voice assistant that always replies in Odia, whatever language you speak to it in.
 
 1. Listens on-device for the wake word **"Hey Aaryan"** (openWakeWord models on TFLite).
 2. Records your question until you stop talking (simple loudness-based voice activity detection).
@@ -117,10 +117,10 @@ Train an openWakeWord model for any phrase, then in **Settings → Wake word** t
 | Thinking level | `minimal` | Lower is faster. Gemini 4 models don't support `minimal`. |
 | Speech model | `gemini-3.8-flash-tts` | `gemini-3.8-flash-lite-tts` starts ~0.8 s sooner; compare the Odia quality yourself. |
 | Voice | `Kore` | Any of the 30 Gemini voices. |
-| Reply language | Odia | Used unless you speak another language. |
 | Wake word threshold | 0.5 | The Home screen shows the live score while listening. Raise it if it triggers by mistake, lower it if it misses you. |
 | Wake word cooldown | 2 s | Ignores repeat detections. |
-| System prompt | Aaryan, short spoken Odia replies | Editable; "Reset" restores the default. |
+| Personality | Friendly | Friendly, Funny, Roast, Caring or Angry. The system prompt itself is fixed in the app (`settings/Personality.kt`) and can't be edited in Settings; replies are always in Odia. |
+| Your name | (empty) | Optional. Aaryan greets you by name, written in Odia script. |
 
 ## Skills (tools the LLM can use)
 

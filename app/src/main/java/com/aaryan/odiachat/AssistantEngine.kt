@@ -26,6 +26,8 @@ import com.aaryan.odiachat.sarvam.SarvamLlmClient
 import com.aaryan.odiachat.sarvam.SarvamSpeechToText
 import com.aaryan.odiachat.sarvam.SarvamTextToSpeech
 import com.aaryan.odiachat.settings.PROVIDER_SARVAM
+import com.aaryan.odiachat.settings.Personality
+import com.aaryan.odiachat.settings.buildSystemPrompt
 import com.aaryan.odiachat.settings.SettingsRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -310,9 +312,8 @@ class AssistantEngine(private val context: Context, private val settings: Settin
 
   private fun systemPrompt(): String {
     val s = settings.settings.value
-    return s.systemPrompt +
-      "\n\nPreferred reply language: ${s.language} (use it unless the user speaks a different language)." +
-      "\nYou can see through the device camera with the take_photo tool." +
+    return buildSystemPrompt(Personality.fromLabel(s.personality), s.userName) +
+      "\n\nYou can see through the device camera with the take_photo tool." +
       "\n\nUsing tools: when a question needs a tool, call it BEFORE you answer; never reply that " +
       "you are checking or looking. For questions about the home, call GetLiveContext with no " +
       "arguments (it returns everything at once), then answer from it. If a tool fails twice, " +

@@ -29,20 +29,14 @@ data class AppSettings(
   val wakeWordFile: String = "",       // name of your own uploaded .tflite; "" = built-in model
   val wakeThreshold: Float = 0.5f,     // classifier score (0..1) needed to trigger
   val cooldownSeconds: Float = 2f,     // ignore further detections for this long
-  val language: String = "Odia",       // default reply language
+  val personality: String = Personality.FRIENDLY.label, // see Personality.kt; replies are always Odia
+  val userName: String = "",           // optional: Aaryan greets you by this name
   val googleSearch: Boolean = false,   // Gemini's built-in search; needs billing on the API key
   val camera: String = "Front",        // which camera take_photo uses: "Front" or "Back"
   val followUp: Boolean = true,        // after a reply, listen again without the wake word
   val keepScreenOn: Boolean = true,    // stay in front (and keep the mic) while the app is open
   val haKeepAwakeEntity: String = "",  // e.g. number.portal_screen_timeout_minutes (see HaKeepAwake)
-  val systemPrompt: String = DEFAULT_SYSTEM_PROMPT,
 )
-
-const val DEFAULT_SYSTEM_PROMPT =
-  "You are Aaryan, a friendly voice assistant. Reply in Odia (ଓଡ଼ିଆ) using Odia script, " +
-    "unless the user speaks another language; then reply in that language. " +
-    "Your replies are spoken aloud, so keep them short (one to three sentences), " +
-    "conversational, and without markdown, lists or emojis."
 
 /** The 30 prebuilt Gemini TTS voices (from the Gemini speech-generation docs). */
 val GEMINI_VOICES = listOf(
@@ -66,8 +60,6 @@ val SARVAM_SPEAKERS = listOf(
 
 /** Gemini thinking levels. Note: "minimal" is not supported by Gemini 4 models (use "low"). */
 val THINKING_LEVELS = listOf("minimal", "low", "medium", "high")
-
-val LANGUAGES = listOf("Odia", "English", "Hindi", "Bengali")
 
 /**
  * Loads and saves settings.
@@ -121,13 +113,13 @@ class SettingsRepository(context: Context) {
       wakeWordFile = prefs.getString("wakeWordFile", d.wakeWordFile)!!,
       wakeThreshold = prefs.getFloat("wakeThreshold", d.wakeThreshold),
       cooldownSeconds = prefs.getFloat("cooldownSeconds", d.cooldownSeconds),
-      language = prefs.getString("language", d.language)!!,
+      personality = Personality.fromLabel(prefs.getString("personality", null)).label,
+      userName = prefs.getString("userName", d.userName)!!,
       googleSearch = prefs.getBoolean("googleSearch", d.googleSearch),
       camera = prefs.getString("camera", d.camera)!!,
       followUp = prefs.getBoolean("followUp", d.followUp),
       keepScreenOn = prefs.getBoolean("keepScreenOn", d.keepScreenOn),
       haKeepAwakeEntity = prefs.getString("haKeepAwakeEntity", d.haKeepAwakeEntity)!!,
-      systemPrompt = prefs.getString("systemPrompt", d.systemPrompt)!!,
     )
   }
 
@@ -147,13 +139,13 @@ class SettingsRepository(context: Context) {
       .putString("wakeWordFile", s.wakeWordFile)
       .putFloat("wakeThreshold", s.wakeThreshold)
       .putFloat("cooldownSeconds", s.cooldownSeconds)
-      .putString("language", s.language)
+      .putString("personality", s.personality)
+      .putString("userName", s.userName.trim())
       .putBoolean("googleSearch", s.googleSearch)
       .putString("camera", s.camera)
       .putBoolean("followUp", s.followUp)
       .putBoolean("keepScreenOn", s.keepScreenOn)
       .putString("haKeepAwakeEntity", s.haKeepAwakeEntity.trim())
-      .putString("systemPrompt", s.systemPrompt)
       .apply()
     _settings.value = load()
   }
