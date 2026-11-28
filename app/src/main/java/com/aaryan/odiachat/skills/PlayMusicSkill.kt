@@ -34,6 +34,12 @@ class PlayMusicSkill(private val context: Context) : Skill {
   override suspend fun run(args: JSONObject): String {
     val query = args.optString("query").trim()
     if (query.isEmpty()) return "Error: nothing to play was given."
+    // The model sometimes writes the query in Odia script despite the description; music apps
+    // find almost nothing that way, so send it back to be rewritten.
+    if (query.any { it.code in 0x0B00..0x0B7F }) {
+      return "Error: write the query in English (Latin) letters, e.g. 'Rangabati' instead of " +
+        "'ରଙ୍ଗବତୀ', then call play_music again."
+    }
     if (!AppLauncher.canOpenApps(context)) return AppLauncher.BLOCKED
 
     val pm = context.packageManager
