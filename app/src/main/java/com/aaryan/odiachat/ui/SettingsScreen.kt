@@ -245,7 +245,7 @@ fun SettingsScreen(
 
 /**
  * "Allow opening apps": opens Android's "Display over other apps" screen for this app. With it,
- * Aaryan can open apps and play music even when you used the wake word from another app.
+ * Aaryan can open apps even when you used the wake word from another app.
  * Re-checked whenever you come back to this screen.
  */
 @Composable
@@ -261,7 +261,7 @@ private fun AllowOpeningApps() {
     Column(Modifier.weight(1f)) {
       Text("Allow opening apps" + if (allowed) ": on ✓" else ": off")
       Text(
-        "Lets Aaryan open apps and play music when you say \"Hey Aaryan\" from another app. " +
+        "Lets Aaryan open apps when you say \"Hey Aaryan\" from another app. " +
           "Android calls this permission \"Display over other apps\". Without it, this only " +
           "works while this app is on screen.",
         style = MaterialTheme.typography.bodySmall,

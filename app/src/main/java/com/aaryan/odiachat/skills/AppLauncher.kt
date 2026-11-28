@@ -7,7 +7,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ProcessLifecycleOwner
 
 /**
- * Opening another app, shared by the open_app and play_music skills.
+ * Opening another app (the open_app skill).
  *
  * Android blocks apps from opening other apps while they are in the background (e.g. you said
  * "Hey Aaryan" with another app on screen). Two ways around it:

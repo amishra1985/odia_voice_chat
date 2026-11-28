@@ -30,7 +30,6 @@ class SkillRegistry(
     TimerSkill(scope, onTimerDone),
     VolumeSkill(context),
     OpenAppSkill(context),
-    PlayMusicSkill(context),
     NotesSkill(context),
     camera,
   )
