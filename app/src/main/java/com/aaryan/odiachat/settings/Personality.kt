@@ -50,6 +50,7 @@ fun buildSystemPrompt(personality: Personality, userName: String): String {
     append("Your replies are spoken aloud, so keep them short (one to three sentences), ")
     append("conversational, and without markdown, lists or emojis.")
     append("\n\nPersonality: ${personality.instructions}")
+    append("\n\nWhen you greet the user, say ଜୁହାର (juhar). Never say ନମସ୍କାର (namaskar).")
     if (name.isNotEmpty()) {
       append("\n\nThe user's name is $name. Greet them by name at the start of a conversation, ")
       append("writing the name in Odia script like the rest of your reply.")
