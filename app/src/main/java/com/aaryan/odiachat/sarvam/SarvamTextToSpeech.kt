@@ -25,6 +25,7 @@ class SarvamTextToSpeech(private val settings: SettingsRepository) : TextToSpeec
       .put("language_code", SarvamHttp.languageCodeFor(text))
       .put("model", MODEL)
       .put("speaker", s.sarvamSpeaker)
+      .put("pace", Math.round(s.sarvamPace * 100) / 100.0) // speaking speed, 0.5..2.0
       .put("speech_sample_rate", SAMPLE_RATE)
       .put("output_audio_codec", "linear16")
 

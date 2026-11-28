@@ -24,6 +24,7 @@ data class AppSettings(
   val ttsProvider: String = PROVIDER_GEMINI,
   val sarvamChatModel: String = "sarvam-105b",
   val sarvamSpeaker: String = "shubh",
+  val sarvamPace: Float = 1.25f,       // Sarvam speaking speed (1.0 = Sarvam's normal, which is slow)
   val wakeThreshold: Float = 0.5f,     // classifier score (0..1) needed to trigger
   val cooldownSeconds: Float = 2f,     // ignore further detections for this long
   val language: String = "Odia",       // default reply language
@@ -113,6 +114,7 @@ class SettingsRepository(context: Context) {
       ttsProvider = prefs.getString("ttsProvider", d.ttsProvider)!!,
       sarvamChatModel = prefs.getString("sarvamChatModel", d.sarvamChatModel)!!,
       sarvamSpeaker = prefs.getString("sarvamSpeaker", d.sarvamSpeaker)!!,
+      sarvamPace = prefs.getFloat("sarvamPace", d.sarvamPace),
       wakeThreshold = prefs.getFloat("wakeThreshold", d.wakeThreshold),
       cooldownSeconds = prefs.getFloat("cooldownSeconds", d.cooldownSeconds),
       language = prefs.getString("language", d.language)!!,
@@ -136,6 +138,7 @@ class SettingsRepository(context: Context) {
       .putString("ttsProvider", s.ttsProvider)
       .putString("sarvamChatModel", s.sarvamChatModel.trim())
       .putString("sarvamSpeaker", s.sarvamSpeaker)
+      .putFloat("sarvamPace", s.sarvamPace)
       .putFloat("wakeThreshold", s.wakeThreshold)
       .putFloat("cooldownSeconds", s.cooldownSeconds)
       .putString("language", s.language)

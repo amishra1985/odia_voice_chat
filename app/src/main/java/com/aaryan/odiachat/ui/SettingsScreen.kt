@@ -99,6 +99,8 @@ fun SettingsScreen(
       }
       if (draft.ttsProvider == PROVIDER_SARVAM) {
         Dropdown("Sarvam voice", draft.sarvamSpeaker, SARVAM_SPEAKERS) { draft = draft.copy(sarvamSpeaker = it) }
+        Text("Sarvam speaking speed: ${fmt(draft.sarvamPace)}x")
+        Slider(draft.sarvamPace, { draft = draft.copy(sarvamPace = it) }, valueRange = 0.75f..2f)
       }
 
       // --- Models, voice, language ---

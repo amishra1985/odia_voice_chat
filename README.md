@@ -102,6 +102,7 @@ Both open the app and start push-to-talk right away. The app has to come to the 
 |---|---|---|
 | Providers | Gemini for all three steps | Switch speech recognition, chat and voice to Sarvam AI separately. Needs a Sarvam API key. |
 | Sarvam voice | `shubh` | Any of the 37 `bulbul:v3` speakers. |
+| Sarvam speaking speed | 1.25x | Sarvam's normal speed (1.0) sounds slow; 0.75x–2x. |
 | Chat model | `gemini-3.5-flash-lite` | ~2 s per reply. `gemini-4-hydrogen` is smarter but was 15+ s in testing (use thinking `low`). |
 | Thinking level | `minimal` | Lower is faster. Gemini 4 models don't support `minimal`. |
 | Speech model | `gemini-3.8-flash-tts` | `gemini-3.8-flash-lite-tts` starts ~0.8 s sooner; compare the Odia quality yourself. |
