@@ -12,12 +12,24 @@
   <!-- Android 13+: needed to show the "listening" notification. -->
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-  <!-- The "open_app" skill needs to see which apps can be launched (Android 11+). -->
+  <!-- Optional "Allow opening apps" (Settings): Android lets an app with "Display over other
+       apps" open other apps while it is in the background, e.g. after "Hey Aaryan". -->
+  <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
+
+  <!-- The open_app and play_music skills need to see other apps (Android 11+). -->
   <queries>
     <intent>
       <action android:name="android.intent.action.MAIN" />
       <category android:name="android.intent.category.LAUNCHER" />
     </intent>
+    <intent>
+      <action android:name="android.media.action.MEDIA_PLAY_FROM_SEARCH" />
+    </intent>
+    <intent>
+      <action android:name="android.intent.action.VIEW" />
+      <data android:scheme="https" />
+    </intent>
+    <package android:name="com.google.android.apps.youtube.music" />
   </queries>
 
   <application

@@ -235,8 +235,10 @@ class AssistantEngine(private val context: Context, private val settings: Settin
       val turn = if (text != null) UserTurn(text = text, note = ODIA_NOTE)
       else UserTurn(audioWav = wav, note = ODIA_NOTE)
       val skillLines = mutableListOf<ChatLine>()
+      val usedSkills = mutableListOf<String>()
       val reply = llm.send(turn, systemPrompt(), skills.skills()) { name, args ->
         skillLines += ChatLine(fromUser = false, text = "🔧 $name $args", isSkill = true)
+        usedSkills += name
       }
       // If the camera was used, show the photo under the skill lines.
       pendingPhoto?.let { skillLines += ChatLine(false, "📷", isSkill = true, imageJpeg = it) }
@@ -257,7 +259,8 @@ class AssistantEngine(private val context: Context, private val settings: Settin
           "TTS first audio ${t2 - t1} ms, total ${t2 - t0} ms")
         _ui.update { it.copy(state = AssistantState.SPEAKING) }
       }
-      answered = true
+      // After starting music, don't listen for a follow-up: the mic would record the music.
+      answered = "play_music" !in usedSkills
     } catch (e: CancellationException) {
       throw e // normal: the user pressed stop or started a new turn
     } catch (e: Exception) {

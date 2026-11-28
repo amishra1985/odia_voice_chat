@@ -106,6 +106,10 @@ Train an openWakeWord model for any phrase, then in **Settings → Wake word** t
 - **Devices without a file picker** (Meta Portal): tapping **Choose .tflite file** shows a folder instead. Copy the file there and tap **Load from folder**:
   `adb push my_model.tflite /sdcard/Android/data/com.aaryan.odiachat/files/wakeword/`
 
+### Opening apps from the background
+
+Android doesn't let an app open other apps while it is in the background, for example when you say "Hey Aaryan" with another app on screen. Turn on **Settings → Allow opening apps** (Android calls it "Display over other apps") so that *open_app* and *play music* work then too. Without it they only work while Odia Voice Chat is on screen, and Aaryan tells you so.
+
 ### Settings
 
 | Setting | Default | Notes |
@@ -135,6 +139,7 @@ Gemini decides when to use a skill. The app runs it and sends the result back, a
 | `open_app` | "Open YouTube." (Only while the app is on screen; Android blocks this from the background.) |
 | `notes` | "Add milk to my shopping list." / "What's on my list?" |
 | `take_photo` | "ତୁମେ କଣ ଦେଖୁଛ?" / "What do you see?" / "Read this label." Takes one snapshot (front or back camera, Settings), Gemini looks at it and describes it. The photo appears in the conversation. Only while the app is on screen (an Android rule). **Settings → Take test photo** checks the camera. |
+| Play music | "ରଙ୍ଗବତୀ ଗୀତ ବଜାଅ" (play Rangabati). Asks YouTube Music to search and play it (Android's standard play-from-search request, as Google Assistant uses). Falls back to another music app that supports it, then to YouTube Music search results in the browser. After starting music Aaryan doesn't listen for a follow-up, because the mic would record the music. |
 | Google Search | "Who won yesterday's match?" Switch it on in Settings. **Needs billing enabled** on your Gemini API key (5,000 free searches/month, then paid). Without billing, Gemini answers "quota exceeded". |
 | **Your MCP servers** | Every tool from the servers you add in Settings → MCP servers. |
 

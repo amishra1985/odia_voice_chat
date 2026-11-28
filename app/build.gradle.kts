@@ -20,8 +20,8 @@ android {
     applicationId = "com.aaryan.odiachat"
     minSdk = 29
     targetSdk = 35
-    versionCode = 12
-    versionName = "1.10"
+    versionCode = 13
+    versionName = "1.11"
   }
 
   signingConfigs {
