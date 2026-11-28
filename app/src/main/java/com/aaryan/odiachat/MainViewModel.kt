@@ -8,6 +8,10 @@ import androidx.lifecycle.viewModelScope
 import com.aaryan.odiachat.mcp.McpServerConfig
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import android.net.Uri
+import com.aaryan.odiachat.wakeword.WakeWordModels
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Connects the screens to the shared settings and assistant engine. */
 class MainViewModel(app: Application) : AndroidViewModel(app) {
@@ -42,6 +46,39 @@ class MainViewModel(app: Application) : AndroidViewModel(app) {
         null to "Error: ${e.message}"
       }
     }
+  }
+
+  // Wake word model: your own .tflite file, or the built-in "Hey Aaryan"
+  private val _wakeWordStatus = MutableStateFlow<String?>(null)
+  val wakeWordStatus: StateFlow<String?> = _wakeWordStatus
+
+  /** Folder to copy a model into on devices without a file picker (shown in Settings). */
+  val wakeWordFolder: String = WakeWordModels.dropFolder(app)?.path ?: ""
+
+  fun importWakeWordModel(uri: Uri) = importWakeWord { WakeWordModels.import(getApplication(), uri) }
+  fun importWakeWordFromFolder() = importWakeWord { WakeWordModels.importFromFolder(getApplication()) }
+
+  /** Run [import] (returns the file name), then switch to the new model. */
+  private fun importWakeWord(import: () -> String) {
+    _wakeWordStatus.value = "Checking the model…"
+    viewModelScope.launch {
+      _wakeWordStatus.value = try {
+        val name = withContext(Dispatchers.IO) { import() }
+        val phrase = WakeWordModels.phraseFromFileName(name)
+        settingsRepo.save(settings.value.copy(wakeWordFile = name, wakeWordName = phrase))
+        engine.wakeWordModelChanged()
+        "Now using $name. Check the phrase below, then try it: while listening, Home shows the live score."
+      } catch (e: Exception) {
+        "Not used: ${e.message}"
+      }
+    }
+  }
+
+  fun useBuiltInWakeWord() {
+    WakeWordModels.useBuiltIn(getApplication())
+    settingsRepo.save(settings.value.copy(wakeWordFile = "", wakeWordName = AppSettings().wakeWordName))
+    engine.wakeWordModelChanged()
+    _wakeWordStatus.value = "Back to the built-in model."
   }
 
   fun addMcpServer(server: McpServerConfig) = settingsRepo.addMcpServer(server)

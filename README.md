@@ -96,6 +96,16 @@ It's signed with the key in `~/.android/odia-voice-chat/` (`release.jks` + `keys
 
 Both open the app and start push-to-talk right away. The app has to come to the front, because Android only lets an app use the microphone from the background while "Start listening" (the foreground service) is on. Both send the intent action `com.aaryan.odiachat.action.TALK` (see `TalkWidget.kt`, `res/xml/shortcuts.xml` and `MainActivity.ACTION_TALK`).
 
+### Use your own wake word model
+
+Train an openWakeWord model for any phrase, then in **Settings → Wake word** tap **Choose .tflite file** and pick it. The app checks the file is an openWakeWord classifier (input `[1, N, 96]`, output `[1, 1]`) and uses it straight away. If it isn't one, the app says why and keeps the current model. The phrase shown in the app is guessed from the file name (`hey_jarvis.tflite` becomes "Hey Jarvis"); you can edit it. **Use built-in** goes back to "Hey Aaryan".
+
+- Only the classifier file is needed. The two shared feature models (melspectrogram and embedding) are the same for every wake word and are built in.
+- Classifiers that look at a window other than 16 embeddings also work, because the app reads N from the model.
+- Only `.tflite` works, not `.onnx`. After switching models, check the threshold: the Home screen shows the live score while listening.
+- **Devices without a file picker** (Meta Portal): tapping **Choose .tflite file** shows a folder instead. Copy the file there and tap **Load from folder**:
+  `adb push my_model.tflite /sdcard/Android/data/com.aaryan.odiachat/files/wakeword/`
+
 ### Settings
 
 | Setting | Default | Notes |

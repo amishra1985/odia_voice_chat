@@ -43,6 +43,7 @@ import com.aaryan.odiachat.UiState
 @Composable
 fun HomeScreen(
   ui: UiState,
+  wakeWord: String,
   followUp: Boolean,
   onFollowUpChange: (Boolean) -> Unit,
   onToggleListening: () -> Unit,
@@ -54,13 +55,13 @@ fun HomeScreen(
     val wide = maxWidth >= 600.dp
     if (wide) {
       Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        StatusPanel(ui, followUp, onFollowUpChange, onToggleListening, onPushToTalk, onStop, Modifier.weight(1f).fillMaxHeight())
-        Transcript(ui.transcript, onClear, Modifier.weight(1.5f).fillMaxHeight())
+        StatusPanel(ui, wakeWord, followUp, onFollowUpChange, onToggleListening, onPushToTalk, onStop, Modifier.weight(1f).fillMaxHeight())
+        Transcript(ui.transcript, wakeWord, onClear, Modifier.weight(1.5f).fillMaxHeight())
       }
     } else {
       Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        StatusPanel(ui, followUp, onFollowUpChange, onToggleListening, onPushToTalk, onStop, Modifier.fillMaxWidth())
-        Transcript(ui.transcript, onClear, Modifier.weight(1f).fillMaxWidth())
+        StatusPanel(ui, wakeWord, followUp, onFollowUpChange, onToggleListening, onPushToTalk, onStop, Modifier.fillMaxWidth())
+        Transcript(ui.transcript, wakeWord, onClear, Modifier.weight(1f).fillMaxWidth())
       }
     }
   }
@@ -69,6 +70,7 @@ fun HomeScreen(
 @Composable
 private fun StatusPanel(
   ui: UiState,
+  wakeWord: String,
   followUp: Boolean,
   onFollowUpChange: (Boolean) -> Unit,
   onToggleListening: () -> Unit,
@@ -90,7 +92,7 @@ private fun StatusPanel(
       }
       ui.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
       Button(onClick = onToggleListening, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
-        Text(if (ui.listeningEnabled) "Stop listening" else "Start listening for \"Hey Aaryan\"")
+        Text(if (ui.listeningEnabled) "Stop listening" else "Start listening for \"$wakeWord\"")
       }
       OutlinedButton(onClick = onPushToTalk, modifier = Modifier.fillMaxWidth().heightIn(min = 64.dp)) {
         Text("Push to talk")
@@ -103,12 +105,12 @@ private fun StatusPanel(
         Text("Stop")
       }
       // On: after each reply Aaryan listens again without the wake word.
-      // Off: one question, one answer, then back to waiting for "Hey Aaryan".
+      // Off: one question, one answer, then back to waiting for the wake word.
       Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
           Text("Continuous chat", style = MaterialTheme.typography.titleMedium)
           Text(
-            if (followUp) "Keeps listening after each reply" else "Say \"Hey Aaryan\" for every question",
+            if (followUp) "Keeps listening after each reply" else "Say \"$wakeWord\" for every question",
             style = MaterialTheme.typography.bodySmall,
           )
         }
@@ -119,14 +121,14 @@ private fun StatusPanel(
 }
 
 @Composable
-private fun Transcript(lines: List<ChatLine>, onClear: () -> Unit, modifier: Modifier = Modifier) {
+private fun Transcript(lines: List<ChatLine>, wakeWord: String, onClear: () -> Unit, modifier: Modifier = Modifier) {
   Column(modifier) {
     Row(verticalAlignment = Alignment.CenterVertically) {
       Text("Conversation", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
       TextButton(onClick = onClear, enabled = lines.isNotEmpty()) { Text("Clear") }
     }
     if (lines.isEmpty()) {
-      Text("Say \"Hey Aaryan\" (after Start listening) or press Push to talk.")
+      Text("Say \"$wakeWord\" (after Start listening) or press Push to talk.")
       return@Column
     }
     val listState = rememberLazyListState()
@@ -172,7 +174,7 @@ private fun HomePreview() {
       audioLevel = 0.4f,
       transcript = listOf(ChatLine(true, "ଆଜି ପାଣିପାଗ କେମିତି?"), ChatLine(false, "ଆଜି ଖରା ଅଛି।")),
     ),
-    followUp = true, onFollowUpChange = {},
+    wakeWord = "Hey Aaryan", followUp = true, onFollowUpChange = {},
     onToggleListening = {}, onPushToTalk = {}, onStop = {}, onClear = {},
   )
 }

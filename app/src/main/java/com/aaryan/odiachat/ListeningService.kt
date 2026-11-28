@@ -21,7 +21,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
- * Keeps "Hey Aaryan" listening when the app is in the background or the screen is off.
+ * Keeps wake word listening when the app is in the background or the screen is off.
  *
  * Android only lets apps use the microphone in the background from a *foreground service*
  * of type "microphone", which must show a notification the whole time. Android 14+ adds
@@ -83,7 +83,7 @@ class ListeningService : Service() {
     return NotificationCompat.Builder(this, CHANNEL_ID)
       .setSmallIcon(android.R.drawable.ic_btn_speak_now)
       .setContentTitle("Aaryan: ${state.label}")
-      .setContentText("Say \"Hey Aaryan\" to talk")
+      .setContentText("Say \"${(application as OdiaChatApp).settings.settings.value.wakeWordName}\" to talk")
       .setContentIntent(openApp)
       .addAction(android.R.drawable.ic_media_pause, "Stop", stop)
       .setOngoing(true)

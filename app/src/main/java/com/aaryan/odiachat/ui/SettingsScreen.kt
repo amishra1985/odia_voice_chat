@@ -1,5 +1,9 @@
 package com.aaryan.odiachat.ui
 
+import android.content.ActivityNotFoundException
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -66,7 +70,17 @@ fun SettingsScreen(
   onTestMcpServers: () -> Unit,
   cameraTest: Pair<ByteArray?, String>?,
   onTestCamera: () -> Unit,
+  wakeWordStatus: String?,
+  onPickWakeWordModel: (Uri) -> Unit,
+  wakeWordFolder: String,
+  onLoadWakeWordFromFolder: () -> Unit,
+  onUseBuiltInWakeWord: () -> Unit,
 ) {
+  var noFilePicker by remember { mutableStateOf(false) } // e.g. Meta Portal has none
+  // System file picker. .tflite files have no standard type, so allow any file; the app checks it.
+  val pickModel = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+    uri?.let(onPickWakeWordModel)
+  }
   var draft by remember(saved) { mutableStateOf(saved) }
 
   // Center a max-600dp column so it doesn't stretch across a tablet.
@@ -136,7 +150,7 @@ fun SettingsScreen(
           Text("Continue the conversation")
           Text(
             "After each reply Aaryan beeps and listens again, so you can ask a follow-up without " +
-              "saying \"Hey Aaryan\". Stay quiet for a few seconds to end the conversation.",
+              "saying \"${draft.wakeWordName}\". Stay quiet for a few seconds to end the conversation.",
             style = MaterialTheme.typography.bodySmall,
           )
         }
@@ -165,6 +179,38 @@ fun SettingsScreen(
       )
 
       // --- Wake word ---
+      HorizontalDivider()
+      Text("Wake word", style = MaterialTheme.typography.titleMedium)
+      Text(if (saved.wakeWordFile.isEmpty()) "Model: built-in (Hey Aaryan)" else "Model: ${saved.wakeWordFile} (yours)")
+      Text(
+        "Use your own openWakeWord model: the .tflite file you trained for your phrase " +
+          "(the classifier only; the two shared feature models are built in).",
+        style = MaterialTheme.typography.bodySmall,
+      )
+      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedButton(onClick = {
+          try {
+            pickModel.launch(arrayOf("*/*"))
+          } catch (e: ActivityNotFoundException) {
+            noFilePicker = true
+          }
+        }) { Text("Choose .tflite file") }
+        if (saved.wakeWordFile.isNotEmpty()) {
+          OutlinedButton(onClick = onUseBuiltInWakeWord) { Text("Use built-in") }
+        }
+      }
+      if (noFilePicker) {
+        Text(
+          "This device has no file picker. Copy your .tflite file into this folder (over USB or " +
+            "with adb push), then tap Load from folder:\n$wakeWordFolder",
+          style = MaterialTheme.typography.bodySmall,
+        )
+        OutlinedButton(onClick = onLoadWakeWordFromFolder) { Text("Load from folder") }
+      }
+      wakeWordStatus?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+      OutlinedTextField(draft.wakeWordName, { draft = draft.copy(wakeWordName = it) },
+        label = { Text("Wake word phrase (shown in the app)") }, singleLine = true,
+        modifier = Modifier.fillMaxWidth())
       Text("Wake word threshold: ${fmt(draft.wakeThreshold)} (higher = fewer false triggers)")
       Slider(draft.wakeThreshold, { draft = draft.copy(wakeThreshold = it) }, valueRange = 0.1f..0.95f)
       Text("Wake word cooldown: ${fmt(draft.cooldownSeconds)} s")

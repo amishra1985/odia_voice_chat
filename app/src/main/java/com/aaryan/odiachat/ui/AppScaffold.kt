@@ -55,6 +55,7 @@ fun AppScaffold(talkRequests: StateFlow<Int>, vm: MainViewModel = viewModel()) {
   val mcpServers by vm.mcpServers.collectAsStateWithLifecycle()
   val mcpTestResult by vm.mcpTestResult.collectAsStateWithLifecycle()
   val cameraTest by vm.cameraTest.collectAsStateWithLifecycle()
+  val wakeWordStatus by vm.wakeWordStatus.collectAsStateWithLifecycle()
 
   // Ask for permissions the first time they're needed, then run the action.
   // The microphone is required; notifications (Android 13+) are optional - without them
@@ -117,6 +118,7 @@ fun AppScaffold(talkRequests: StateFlow<Int>, vm: MainViewModel = viewModel()) {
       when (current) {
         Screen.HOME -> HomeScreen(
           ui,
+          wakeWord = settings.wakeWordName,
           followUp = settings.followUp,
           onFollowUpChange = vm::setFollowUp,
           onToggleListening = { withPermissions(vm::toggleListening, wantNotifications = true) },
@@ -138,6 +140,11 @@ fun AppScaffold(talkRequests: StateFlow<Int>, vm: MainViewModel = viewModel()) {
           onTestMcpServers = vm::testMcpServers,
           cameraTest = cameraTest,
           onTestCamera = { withPermissions(vm::testCamera, wantNotifications = false, camera = true) },
+          wakeWordStatus = wakeWordStatus,
+          onPickWakeWordModel = vm::importWakeWordModel,
+          wakeWordFolder = vm.wakeWordFolder,
+          onLoadWakeWordFromFolder = vm::importWakeWordFromFolder,
+          onUseBuiltInWakeWord = vm::useBuiltInWakeWord,
         )
       }
     }

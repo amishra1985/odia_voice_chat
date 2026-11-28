@@ -5,19 +5,19 @@ import android.util.Log
 import com.aaryan.odiachat.audio.MicRecorder
 import com.aaryan.odiachat.providers.WakeWordDetector
 import java.nio.ByteBuffer
-import java.nio.ByteOrder
 import org.tensorflow.lite.Interpreter
 
 /**
- * On-device "Hey Aaryan" detector: the openWakeWord pipeline with three TFLite models.
+ * On-device wake word detector: the openWakeWord pipeline with three TFLite models.
  *
  *   80 ms of audio (1280 samples)
  *     -> melspectrogram.tflite  : 1760 samples (1280 new + 480 previous) -> 8 frames x 32 mel bins
  *     -> embedding_model.tflite : last 76 mel frames -> one 96-number "embedding"
- *     -> hey_aaryan.tflite      : last 16 embeddings (~1.3 s) -> score 0..1
+ *     -> classifier             : last N embeddings (N = 16 = ~1.3 s for most models) -> score 0..1
  *
  * The first two models are openWakeWord's shared feature models (release v0.5.1); the third is
- * your own trained classifier. Details follow openwakeword/utils.py (AudioFeatures):
+ * your own trained classifier: the built-in hey_aaryan.tflite, or a file picked in Settings
+ * (see [WakeWordModels]). N is read from the classifier's input shape [1, N, 96]. Details follow openwakeword/utils.py (AudioFeatures):
  *  - audio goes into the mel model as raw int16 values converted to float (NOT scaled to -1..1),
  *  - mel output is transformed with x / 10 + 2,
  *  - the mel buffer starts filled with ones.
@@ -30,18 +30,19 @@ class OpenWakeWordDetector(context: Context) : WakeWordDetector {
     allocateTensors()
   }
   private val embeddingModel = Interpreter(loadAsset(context, "wakeword/embedding_model.tflite"), options)
-  private val classifier = Interpreter(loadAsset(context, "wakeword/hey_aaryan.tflite"), options)
+  private val classifier = Interpreter(WakeWordModels.loadClassifier(context), options)
+  private val classifierFrames = classifier.getInputTensor(0).shape()[1] // N
 
   private val previousTail = ShortArray(OVERLAP_SAMPLES) // last 480 samples of the previous frame
   private val melFrames = ArrayDeque<FloatArray>()       // newest 76 mel frames (32 values each)
-  private val embeddings = ArrayDeque<FloatArray>()      // newest 16 embeddings (96 values each)
+  private val embeddings = ArrayDeque<FloatArray>()      // newest N embeddings (96 values each)
 
   // Reused input/output arrays (shapes match the models, checked with tools/wakeword_reference.py).
   private val melIn = Array(1) { FloatArray(MEL_INPUT_SAMPLES) }
   private val melOut = Array(1) { Array(1) { Array(MEL_FRAMES_PER_CHUNK) { FloatArray(MEL_BINS) } } }
   private val embIn = Array(1) { Array(MEL_WINDOW) { Array(MEL_BINS) { FloatArray(1) } } }
   private val embOut = Array(1) { Array(1) { Array(1) { FloatArray(EMBEDDING_SIZE) } } }
-  private val clfIn = Array(1) { Array(CLASSIFIER_FRAMES) { FloatArray(EMBEDDING_SIZE) } }
+  private val clfIn = Array(1) { Array(classifierFrames) { FloatArray(EMBEDDING_SIZE) } }
   private val clfOut = Array(1) { FloatArray(1) }
 
   init {
@@ -88,11 +89,11 @@ class OpenWakeWordDetector(context: Context) : WakeWordDetector {
     melFrames.forEachIndexed { t, mel -> for (b in 0 until MEL_BINS) embIn[0][t][b][0] = mel[b] }
     embeddingModel.run(embIn, embOut)
     embeddings.addLast(embOut[0][0][0].copyOf())
-    if (embeddings.size > CLASSIFIER_FRAMES) embeddings.removeFirst()
+    if (embeddings.size > classifierFrames) embeddings.removeFirst()
 
-    // 3) Classifier on the last 16 embeddings. Until we have 16 real ones (~1.3 s after a reset)
+    // 3) Classifier on the last N embeddings. Until we have N real ones (~1.3 s after a reset)
     //    report 0, like openWakeWord's warm-up period.
-    if (embeddings.size < CLASSIFIER_FRAMES) return 0f
+    if (embeddings.size < classifierFrames) return 0f
     embeddings.forEachIndexed { t, e -> e.copyInto(clfIn[0][t]) }
     classifier.run(clfIn, clfOut)
     return clfOut[0][0]
@@ -111,12 +112,10 @@ class OpenWakeWordDetector(context: Context) : WakeWordDetector {
     const val MEL_BINS = 32
     const val MEL_WINDOW = 76
     const val EMBEDDING_SIZE = 96
-    const val CLASSIFIER_FRAMES = 16
 
     /** Load a model file from assets into a direct ByteBuffer, which the Interpreter needs. */
     fun loadAsset(context: Context, path: String): ByteBuffer {
-      val bytes = context.assets.open(path).use { it.readBytes() }
-      return ByteBuffer.allocateDirect(bytes.size).order(ByteOrder.nativeOrder()).put(bytes).apply { rewind() }
+      return WakeWordModels.toDirectBuffer(context.assets.open(path).use { it.readBytes() })
     }
   }
 }

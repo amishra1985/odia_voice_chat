@@ -64,7 +64,10 @@ class AssistantEngine(private val context: Context, private val settings: Settin
     }
   private val tts: TextToSpeech
     get() = if (settings.settings.value.ttsProvider == PROVIDER_SARVAM) sarvamTts else geminiTts
-  private val wakeWord: WakeWordDetector by lazy { OpenWakeWordDetector(context) } // loaded on first use
+  // Loaded on first use; set back to null when you pick another wake word model in Settings.
+  private var wakeWordDetector: WakeWordDetector? = null
+  private val wakeWord: WakeWordDetector
+    get() = wakeWordDetector ?: OpenWakeWordDetector(context).also { wakeWordDetector = it }
 
   private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -105,6 +108,16 @@ class AssistantEngine(private val context: Context, private val settings: Settin
     listeningEnabled = true
     _ui.update { it.copy(listeningEnabled = true) }
     restart { listenLoop() }
+  }
+
+  /**
+   * The wake word model was changed in Settings. Stop whatever is running (so the old model
+   * isn't in use), unload it, and start listening again with the new one if listening was on.
+   */
+  fun wakeWordModelChanged() = restart {
+    wakeWordDetector?.close()
+    wakeWordDetector = null
+    if (listeningEnabled) listenLoop() else _ui.update { it.copy(state = AssistantState.IDLE) }
   }
 
   fun stopListening() {
