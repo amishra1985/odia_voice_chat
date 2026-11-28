@@ -314,7 +314,7 @@ class AssistantEngine(private val context: Context, private val settings: Settin
 
   private fun systemPrompt(): String {
     val s = settings.settings.value
-    return buildSystemPrompt(Personality.fromLabel(s.personality), s.userName) +
+    return buildSystemPrompt(Personality.fromLabel(s.personality), s.userName, s.userTitle) +
       "\n\nYou can see through the device camera with the take_photo tool." +
       "\n\nUsing tools: when a question needs a tool, call it BEFORE you answer; never reply that " +
       "you are checking or looking. For questions about the home, call GetLiveContext with no " +

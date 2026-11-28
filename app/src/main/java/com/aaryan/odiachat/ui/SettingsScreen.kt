@@ -44,6 +44,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Switch
 import com.aaryan.odiachat.settings.GEMINI_VOICES
 import com.aaryan.odiachat.settings.Personality
+import com.aaryan.odiachat.settings.USER_TITLES
 import com.aaryan.odiachat.settings.PROVIDERS
 import com.aaryan.odiachat.settings.PROVIDER_SARVAM
 import com.aaryan.odiachat.settings.SARVAM_SPEAKERS
@@ -99,6 +100,7 @@ fun SettingsScreen(
         label = { Text("Your name (optional)") },
         supportingText = { Text("Aaryan greets you by this name. Replies are always in Odia.") },
         singleLine = true, modifier = Modifier.fillMaxWidth())
+      Dropdown("Address me as", draft.userTitle, USER_TITLES.keys.toList()) { draft = draft.copy(userTitle = it) }
 
       // --- API keys ---
       ApiKeyRow("Gemini API key", hasApiKey, onSaveApiKey)

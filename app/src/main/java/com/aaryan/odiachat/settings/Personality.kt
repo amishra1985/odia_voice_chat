@@ -39,9 +39,14 @@ enum class Personality(val label: String, val instructions: String) {
   }
 }
 
-/** The fixed system prompt, plus the chosen [personality] and (optional) [userName]. */
-fun buildSystemPrompt(personality: Personality, userName: String): String {
+/** How Aaryan addresses the user, after their name: "ଅମିତାଭ ବାବୁ". Chosen in Settings. */
+const val TITLE_NONE = "Just my name"
+val USER_TITLES = mapOf(TITLE_NONE to "", "Babu" to "ବାବୁ", "Madam" to "ମାଡାମ୍")
+
+/** The fixed system prompt, plus the chosen [personality], (optional) [userName] and [userTitle]. */
+fun buildSystemPrompt(personality: Personality, userName: String, userTitle: String): String {
   val name = userName.trim()
+  val title = USER_TITLES[userTitle].orEmpty()
   return buildString {
     append("You are Aaryan, a voice assistant. ")
     append("Always reply in Odia (ଓଡ଼ିଆ), written in Odia script, even if the user speaks ")
@@ -51,9 +56,15 @@ fun buildSystemPrompt(personality: Personality, userName: String): String {
     append("conversational, and without markdown, lists or emojis.")
     append("\n\nPersonality: ${personality.instructions}")
     append("\n\nWhen you greet the user, say ଜୁହାର (juhar). Never say ନମସ୍କାର (namaskar).")
-    if (name.isNotEmpty()) {
+    if (name.isNotEmpty() && title.isNotEmpty()) {
+      append("\n\nThe user's name is $name. Greet them at the start of a conversation as ")
+      append("\"ଜୁହାର <name> $title\", writing the name in Odia script, and when you call them by ")
+      append("name always add $title after it.")
+    } else if (name.isNotEmpty()) {
       append("\n\nThe user's name is $name. Greet them by name at the start of a conversation, ")
       append("writing the name in Odia script like the rest of your reply.")
+    } else if (title.isNotEmpty()) {
+      append("\n\nAddress the user as $title (greet them as \"ଜୁହାର $title\").")
     }
   }
 }

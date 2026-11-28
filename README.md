@@ -120,7 +120,8 @@ Train an openWakeWord model for any phrase, then in **Settings → Wake word** t
 | Wake word threshold | 0.5 | The Home screen shows the live score while listening. Raise it if it triggers by mistake, lower it if it misses you. |
 | Wake word cooldown | 2 s | Ignores repeat detections. |
 | Personality | Friendly | Friendly, Funny, Roast, Caring or Angry. The system prompt itself is fixed in the app (`settings/Personality.kt`) and can't be edited in Settings; replies are always in Odia. |
-| Your name | (empty) | Optional. Aaryan greets you by name, written in Odia script. |
+| Your name | (empty) | Optional. Aaryan greets you by name, written in Odia script. Typing it in Odia script keeps the spelling consistent. |
+| Address me as | Just my name | Babu or Madam, said after your name: "ଜୁହାର ଅମିତାଭ ବାବୁ". |
 
 ## Skills (tools the LLM can use)
 

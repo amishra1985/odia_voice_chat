@@ -31,6 +31,7 @@ data class AppSettings(
   val cooldownSeconds: Float = 2f,     // ignore further detections for this long
   val personality: String = Personality.FRIENDLY.label, // see Personality.kt; replies are always Odia
   val userName: String = "",           // optional: Aaryan greets you by this name
+  val userTitle: String = TITLE_NONE,  // "Babu", "Madam" or none: said after the name
   val googleSearch: Boolean = false,   // Gemini's built-in search; needs billing on the API key
   val camera: String = "Front",        // which camera take_photo uses: "Front" or "Back"
   val followUp: Boolean = true,        // after a reply, listen again without the wake word
@@ -115,6 +116,7 @@ class SettingsRepository(context: Context) {
       cooldownSeconds = prefs.getFloat("cooldownSeconds", d.cooldownSeconds),
       personality = Personality.fromLabel(prefs.getString("personality", null)).label,
       userName = prefs.getString("userName", d.userName)!!,
+      userTitle = prefs.getString("userTitle", d.userTitle)!!,
       googleSearch = prefs.getBoolean("googleSearch", d.googleSearch),
       camera = prefs.getString("camera", d.camera)!!,
       followUp = prefs.getBoolean("followUp", d.followUp),
@@ -141,6 +143,7 @@ class SettingsRepository(context: Context) {
       .putFloat("cooldownSeconds", s.cooldownSeconds)
       .putString("personality", s.personality)
       .putString("userName", s.userName.trim())
+      .putString("userTitle", s.userTitle)
       .putBoolean("googleSearch", s.googleSearch)
       .putString("camera", s.camera)
       .putBoolean("followUp", s.followUp)
