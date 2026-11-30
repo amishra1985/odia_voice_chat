@@ -123,7 +123,8 @@ Android doesn't let an app open other apps while it is in the background, for ex
 | Voice | `Kore` | Any of the 30 Gemini voices. |
 | Wake word threshold | 0.5 | The Home screen shows the live score while listening. Raise it if it triggers by mistake, lower it if it misses you. |
 | Wake word cooldown | 2 s | Ignores repeat detections. |
-| Personality | Friendly | Friendly, Funny, Roast, Caring or Angry. The system prompt itself is fixed in the app (`settings/Personality.kt`) and can't be edited in Settings; replies are always in Odia. |
+| Personality | Friendly | Friendly, Funny, Roast, Caring, Angry or Romantic & flirty. The core system prompt is fixed in the app (`settings/Personality.kt`); replies are always in Odia. |
+| Extra instructions | (empty) | Your own text, added to the end of the system prompt (e.g. facts about you, or how Aaryan should talk). |
 | Your name | (empty) | Optional. Aaryan greets you by name, written in Odia script. Typing it in Odia script keeps the spelling consistent. |
 | Address me as | Just my name | Babu or Madam, said after your name: "ଜୁହାର ଅମିତାଭ ବାବୁ". |
 

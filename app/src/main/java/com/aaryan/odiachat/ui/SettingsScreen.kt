@@ -105,6 +105,10 @@ fun SettingsScreen(
         supportingText = { Text("Aaryan greets you by this name. Replies are always in Odia.") },
         singleLine = true, modifier = Modifier.fillMaxWidth())
       Dropdown("Address me as", draft.userTitle, USER_TITLES.keys.toList()) { draft = draft.copy(userTitle = it) }
+      OutlinedTextField(draft.extraPrompt, { draft = draft.copy(extraPrompt = it) },
+        label = { Text("Extra instructions (optional)") },
+        supportingText = { Text("Added to the end of Aaryan's system prompt, e.g. \"My wife's name is Priya.\"") },
+        minLines = 3, maxLines = 8, modifier = Modifier.fillMaxWidth())
 
       // --- API keys ---
       ApiKeyRow("Gemini API key", hasApiKey, onSaveApiKey)

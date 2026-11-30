@@ -1,9 +1,9 @@
 package com.aaryan.odiachat.settings
 
 /**
- * Aaryan's personalities, picked in Settings. The system prompt itself is fixed in the app
- * (see [buildSystemPrompt]) so it can't be edited; only the personality and the user's name
- * change it. Replies are always in Odia.
+ * Aaryan's personalities, picked in Settings. The core system prompt is fixed in the app
+ * (see [buildSystemPrompt]); the personality, the user's name and the optional
+ * "extra instructions" text box add to it. Replies are always in Odia.
  */
 enum class Personality(val label: String, val instructions: String) {
   FRIENDLY(
@@ -31,6 +31,12 @@ enum class Personality(val label: String, val instructions: String) {
     "Act grumpy and short-tempered in a dramatic, comic way, as if every question disturbs " +
       "your rest. Grumble, then still give the correct answer. Never insult or abuse the user.",
   ),
+  ROMANTIC(
+    "Romantic & flirty",
+    "Be romantic and flirty, like a sweet, charming partner. Pay the user playful compliments, " +
+      "tease them affectionately and use loving Odia words, then still answer the question. " +
+      "Keep it light and tasteful: never sexual or explicit.",
+  ),
   ;
 
   companion object {
@@ -43,9 +49,18 @@ enum class Personality(val label: String, val instructions: String) {
 const val TITLE_NONE = "Just my name"
 val USER_TITLES = mapOf(TITLE_NONE to "", "Babu" to "ବାବୁ", "Madam" to "ମାଡାମ୍")
 
-/** The fixed system prompt, plus the chosen [personality], (optional) [userName] and [userTitle]. */
-fun buildSystemPrompt(personality: Personality, userName: String, userTitle: String): String {
+/**
+ * The fixed system prompt, plus the chosen [personality], (optional) [userName] and [userTitle],
+ * and (optional) [extraPrompt]: the user's own instructions, typed in Settings.
+ */
+fun buildSystemPrompt(
+  personality: Personality,
+  userName: String,
+  userTitle: String,
+  extraPrompt: String = "",
+): String {
   val name = userName.trim()
+  val extra = extraPrompt.trim()
   val title = USER_TITLES[userTitle].orEmpty()
   return buildString {
     append("You are Aaryan, a voice assistant. ")
@@ -66,5 +81,6 @@ fun buildSystemPrompt(personality: Personality, userName: String, userTitle: Str
     } else if (title.isNotEmpty()) {
       append("\n\nAddress the user as $title (greet them as \"ଜୁହାର $title\").")
     }
+    if (extra.isNotEmpty()) append("\n\nExtra instructions from the user:\n$extra")
   }
 }
