@@ -12,10 +12,6 @@
   <!-- Android 13+: needed to show the "listening" notification. -->
   <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
-  <!-- Optional "Allow opening apps" (Settings): Android lets an app with "Display over other
-       apps" open other apps while it is in the background, e.g. after "Hey Aaryan". -->
-  <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
-
   <!-- The open_app skill needs to see which apps can be launched (Android 11+). -->
   <queries>
     <intent>

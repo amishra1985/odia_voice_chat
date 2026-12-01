@@ -3,9 +3,7 @@ package com.aaryan.odiachat.ui
 import android.content.ActivityNotFoundException
 import android.net.Uri
 import android.content.Intent
-import android.provider.Settings
 import androidx.compose.ui.platform.LocalContext
-import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -163,7 +161,6 @@ fun SettingsScreen(
         }
         Switch(draft.googleSearch, { draft = draft.copy(googleSearch = it) })
       }
-      AllowOpeningApps()
       Dropdown("Camera for \"what do you see?\"", draft.camera, listOf("Front", "Back")) {
         draft = draft.copy(camera = it)
       }
@@ -250,44 +247,6 @@ fun SettingsScreen(
 
       HorizontalDivider()
       McpServersSection(mcpServers, mcpTestResult, onAddMcpServer, onRemoveMcpServer, onTestMcpServers)
-    }
-  }
-}
-
-/**
- * "Allow opening apps": opens Android's "Display over other apps" screen for this app. With it,
- * Aaryan can open apps even when you used the wake word from another app.
- * Re-checked whenever you come back to this screen.
- */
-@Composable
-private fun AllowOpeningApps() {
-  val context = LocalContext.current
-  var allowed by remember { mutableStateOf(Settings.canDrawOverlays(context)) }
-  var message by remember { mutableStateOf<String?>(null) }
-  LifecycleResumeEffect(Unit) {
-    allowed = Settings.canDrawOverlays(context)
-    onPauseOrDispose { }
-  }
-  Row(verticalAlignment = Alignment.CenterVertically) {
-    Column(Modifier.weight(1f)) {
-      Text("Allow opening apps" + if (allowed) ": on ✓" else ": off")
-      Text(
-        "Lets Aaryan open apps when you say \"Hey Aaryan\" from another app. " +
-          "Android calls this permission \"Display over other apps\". Without it, this only " +
-          "works while this app is on screen.",
-        style = MaterialTheme.typography.bodySmall,
-      )
-      message?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-    }
-    if (!allowed) {
-      OutlinedButton(onClick = {
-        val intent = Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:" + context.packageName))
-        try {
-          context.startActivity(intent)
-        } catch (e: ActivityNotFoundException) {
-          message = "This device doesn't have that setting."
-        }
-      }) { Text("Allow") }
     }
   }
 }

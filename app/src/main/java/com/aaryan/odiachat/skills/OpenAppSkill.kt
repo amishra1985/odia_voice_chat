@@ -24,7 +24,7 @@ class OpenAppSkill(private val context: Context) : Skill {
   override suspend fun run(args: JSONObject): String {
     val wanted = args.optString("app_name").trim().lowercase()
     if (wanted.isEmpty()) return "Error: no app name given."
-    if (!AppLauncher.canOpenApps(context)) return AppLauncher.BLOCKED
+    if (!AppLauncher.canOpenApps()) return AppLauncher.BLOCKED
     val pm = context.packageManager
     val launchable = pm.queryIntentActivities(
       Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0,

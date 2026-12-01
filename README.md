@@ -108,7 +108,7 @@ Train an openWakeWord model for any phrase, then in **Settings → Wake word** t
 
 ### Opening apps from the background
 
-Android doesn't let an app open other apps while it is in the background, for example when you say "Hey Aaryan" with another app on screen. Turn on **Settings → Allow opening apps** (Android calls it "Display over other apps") so that *open_app* works then too. Without it they only work while Odia Voice Chat is on screen, and Aaryan tells you so.
+Android doesn't let an app open other apps while it is in the background, for example when you say "Hey Aaryan" with another app on screen. So *open_app* only works while Odia Voice Chat is on screen; otherwise Aaryan tells you to open it first. (The app deliberately doesn't ask for "Display over other apps", which would lift this limit, because Google Play scrutinises that permission.)
 
 ### Settings
 
