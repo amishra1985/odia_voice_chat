@@ -67,6 +67,14 @@ It's signed with the key in `~/.android/odia-voice-chat/` (`release.jks` + `keys
 
 **Installing on a phone without Developer options:** copy the APK to the phone (USB file transfer, Google Drive, email…), open it from the Files app, and allow *Install unknown apps* for that app when Android asks. Work-managed phones may block this.
 
+### Google Play
+
+```bash
+./gradlew bundleRelease     # -> app/build/outputs/bundle/release/app-release.aab
+```
+
+Upload the `.aab` in Play Console (Test and release → a testing track → Create new release). It's signed with the same key as above, which Play treats as the *upload key*; Play then re-signs the app with its own app signing key. Every upload needs a higher `versionCode` (in `app/build.gradle.kts`), and Play requires a recent `targetSdk` (36 since August 2026).
+
 ## Install / sideload
 
 1. On the phone or tablet, enable **Developer options → USB debugging**.
