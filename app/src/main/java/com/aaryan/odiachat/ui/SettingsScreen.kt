@@ -20,7 +20,14 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.text.selection.SelectionContainer
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -111,8 +118,8 @@ fun SettingsScreen(
         minLines = 3, maxLines = 8, modifier = Modifier.fillMaxWidth())
 
       // --- API keys ---
-      ApiKeyRow("Gemini API key", hasApiKey, onSaveApiKey)
-      ApiKeyRow("Sarvam AI API key", hasSarvamKey, onSaveSarvamApiKey)
+      ApiKeyRow("Gemini API key", hasApiKey, GEMINI_KEY_HELP, onSaveApiKey)
+      ApiKeyRow("Sarvam AI API key", hasSarvamKey, SARVAM_KEY_HELP, onSaveSarvamApiKey)
 
       // --- Providers: who does each step ---
       Text("Providers", style = MaterialTheme.typography.titleMedium)
@@ -290,10 +297,17 @@ private fun AllowOpeningApps() {
  * never read back into the UI.
  */
 @Composable
-private fun ApiKeyRow(name: String, saved: Boolean, onSave: (String) -> Unit) {
+private fun ApiKeyRow(name: String, saved: Boolean, help: KeyHelp, onSave: (String) -> Unit) {
   var newKey by remember { mutableStateOf("") }
+  var showHelp by remember { mutableStateOf(false) }
   val focusManager = LocalFocusManager.current
-  Text(if (saved) "$name: saved ✓" else "$name: not set", style = MaterialTheme.typography.titleMedium)
+  Row(verticalAlignment = Alignment.CenterVertically) {
+    Text(if (saved) "$name: saved ✓" else "$name: not set", style = MaterialTheme.typography.titleMedium)
+    IconButton(onClick = { showHelp = true }) {
+      Icon(Icons.Default.Info, contentDescription = "How to get the $name")
+    }
+  }
+  if (showHelp) KeyHelpDialog(name, help) { showHelp = false }
   Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
     OutlinedTextField(
       value = newKey,
@@ -310,6 +324,53 @@ private fun ApiKeyRow(name: String, saved: Boolean, onSave: (String) -> Unit) {
       modifier = Modifier.heightIn(min = 64.dp),
     ) { Text("Save key") }
   }
+}
+
+/** Where to get an API key, shown by the ⓘ button next to it. */
+private class KeyHelp(val url: String, val steps: String)
+
+private val GEMINI_KEY_HELP = KeyHelp(
+  url = "https://aistudio.google.com/apikey",
+  steps = "1. Open Google AI Studio and sign in with your Google account.\n" +
+    "2. Click \"Create API key\".\n" +
+    "3. Copy the key and paste it here.\n\n" +
+    "The free tier works without billing, but Google Search needs billing enabled.",
+)
+
+private val SARVAM_KEY_HELP = KeyHelp(
+  url = "https://indus.sarvam.ai/key-management",
+  steps = "1. Sign up on the Sarvam AI dashboard.\n" +
+    "2. In the API Keys section, generate a new key.\n" +
+    "3. Copy it straight away (it is shown only once) and paste it here.",
+)
+
+@Composable
+private fun KeyHelpDialog(name: String, help: KeyHelp, onDismiss: () -> Unit) {
+  val context = LocalContext.current
+  var noBrowser by remember { mutableStateOf(false) }
+  AlertDialog(
+    onDismissRequest = onDismiss,
+    title = { Text("How to get the $name") },
+    text = {
+      Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(help.steps)
+        // Selectable, so the link can be copied on devices with no browser (e.g. Meta Portal).
+        SelectionContainer { Text(help.url, color = MaterialTheme.colorScheme.primary) }
+        if (noBrowser) Text("No browser found. Open the link above on another device.",
+          color = MaterialTheme.colorScheme.error)
+      }
+    },
+    confirmButton = {
+      TextButton(onClick = {
+        try {
+          context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(help.url)))
+        } catch (e: ActivityNotFoundException) {
+          noBrowser = true
+        }
+      }) { Text("Open page") }
+    },
+    dismissButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+  )
 }
 
 private fun fmt(v: Float) = String.format(Locale.US, "%.2f", v)
