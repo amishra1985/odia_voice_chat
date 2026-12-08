@@ -140,9 +140,10 @@ Android doesn't let an app open other apps while it is in the background, for ex
 
 Gemini decides when to use a skill. The app runs it and sends the result back, and Gemini answers in Odia. Each skill call appears in the conversation as a small "🔧" line.
 
+**Every skill call costs a full extra LLM round trip (about 2 s)**, so the app avoids them: the current date, time and volume are sent along with each question (no tool needed for "what time is it?"), the system prompt tells the LLM to answer without tools unless it must act or fetch live data, several calls in one step run in parallel, and there are at most 3 tool rounds per question. Each MCP tool you add also makes every request a little bigger and slower.
+
 | Skill | Try saying |
 |---|---|
-| `get_current_time` | "ଏବେ କେତେ ବାଜିଲା?" / "What's the date today?" |
 | `timer` | "Set a 5 minute timer for the tea." It beeps and speaks when done (while the app is running). |
 | `set_volume` | "Set the volume to 40%." / "Louder." |
 | `open_app` | "Open YouTube." (Only while the app is on screen; Android blocks this from the background.) |
@@ -151,7 +152,7 @@ Gemini decides when to use a skill. The app runs it and sends the result back, a
 | Google Search | "Who won yesterday's match?" Switch it on in Settings. **Needs billing enabled** on your Gemini API key (5,000 free searches/month, then paid). Without billing, Gemini answers "quota exceeded". |
 | **Your MCP servers** | Every tool from the servers you add in Settings → MCP servers. |
 
-**Adding your own skill:** create a class in `skills/` that implements `Skill` (name, description, a JSON Schema for its parameters, and `run()`), then add it to the list in `SkillRegistry.kt`. `TimeSkill.kt` is the simplest example.
+**Adding your own skill:** create a class in `skills/` that implements `Skill` (name, description, a JSON Schema for its parameters, and `run()`), then add it to the list in `SkillRegistry.kt`. `VolumeSkill.kt` is a simple example.
 
 **MCP servers:** the app itself is the MCP client (Streamable HTTP, spec 2025-06-18), so servers on your home network work. Gemini's own remote-MCP feature can't reach them and doesn't support the fast Gemini 3 models. In Settings → MCP servers, enter a name, the URL and an optional Bearer token, then press **Test servers**. Tokens are stored encrypted.
 

@@ -120,6 +120,6 @@ class SarvamLlmClient(private val settings: SettingsRepository) : LlmClient {
 
   private companion object {
     const val TAG = "SarvamLlmClient"
-    const val MAX_SKILL_ROUNDS = 5
+    const val MAX_SKILL_ROUNDS = 3 // each round is a full LLM round trip
   }
 }

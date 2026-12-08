@@ -25,10 +25,13 @@ class SkillRegistry(
   /** The camera skill, also used by the "Take test photo" button in Settings. */
   val camera = CameraSkill(context, settings, onPhoto)
 
+  /** Also read by the engine, to tell the LLM the current volume with each question. */
+  val volume = VolumeSkill(context)
+
+  // No "current time" skill: the time is sent with every question instead (saves a round trip).
   private val builtIns: List<Skill> = listOf(
-    TimeSkill(),
     TimerSkill(scope, onTimerDone),
-    VolumeSkill(context),
+    volume,
     OpenAppSkill(context),
     NotesSkill(context),
     camera,

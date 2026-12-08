@@ -3,6 +3,9 @@ package com.aaryan.odiachat.gemini
 import android.util.Base64
 import android.util.Log
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import com.aaryan.odiachat.providers.LlmClient
 import com.aaryan.odiachat.providers.LlmReply
 import com.aaryan.odiachat.providers.Skill
@@ -73,13 +76,19 @@ class GeminiLlmClient(private val settings: SettingsRepository) : LlmClient {
       if (calls.isEmpty()) return parseReply(response)
       if (lastRound) throw GeminiException("Gemini kept asking for skills; please ask again.")
 
+      // Gemini may ask for several skills at once (e.g. two lights): run them in parallel.
+      val results = coroutineScope {
+        calls.map { call ->
+          val name = call.optString("name")
+          val args = call.optJSONObject("arguments") ?: JSONObject()
+          onSkillCall(name, args)
+          async { runSkill(skills.firstOrNull { it.name == name }, name, args) }
+        }.awaitAll()
+      }
       input = JSONArray()
-      for (call in calls) {
+      for ((call, result) in calls.zip(results)) {
         val name = call.optString("name")
-        val args = call.optJSONObject("arguments") ?: JSONObject()
-        onSkillCall(name, args)
-        val result = runSkill(skills.firstOrNull { it.name == name }, name, args)
-        Log.i(TAG, "Skill $name $args -> ${result.text.take(120)}")
+        Log.i(TAG, "Round $round: skill $name ${call.optJSONObject("arguments")} -> ${result.text.take(120)}")
         val content = JSONArray().put(JSONObject().put("type", "text").put("text", result.text))
         result.imageJpeg?.let { jpeg -> // e.g. the camera: let Gemini look at the photo
           content.put(
@@ -143,7 +152,7 @@ class GeminiLlmClient(private val settings: SettingsRepository) : LlmClient {
 
   private companion object {
     const val TAG = "GeminiLlmClient"
-    const val MAX_SKILL_ROUNDS = 5
+    const val MAX_SKILL_ROUNDS = 3 // each round is a full LLM round trip (~2 s)
     val RESPONSE_FORMAT: JSONObject = JSONObject(
       """
       {"type": "text", "mime_type": "application/json",

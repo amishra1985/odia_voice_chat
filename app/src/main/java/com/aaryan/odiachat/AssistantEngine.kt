@@ -39,6 +39,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.time.ZonedDateTime
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 /**
  * The heart of the app: one conversation turn is
@@ -232,8 +235,9 @@ class AssistantEngine(private val context: Context, private val settings: Settin
       val text = stt.transcribe(wav) // null = send the audio itself to the LLM
       val tStt = System.currentTimeMillis()
       // ODIA_NOTE: without it, a question in Hindi was sometimes answered in Hindi.
-      val turn = if (text != null) UserTurn(text = text, note = ODIA_NOTE)
-      else UserTurn(audioWav = wav, note = ODIA_NOTE)
+      val note = turnNote()
+      val turn = if (text != null) UserTurn(text = text, note = note)
+      else UserTurn(audioWav = wav, note = note)
       val skillLines = mutableListOf<ChatLine>()
       val reply = llm.send(turn, systemPrompt(), skills.skills()) { name, args ->
         skillLines += ChatLine(fromUser = false, text = "🔧 $name $args", isSkill = true)
@@ -312,11 +316,24 @@ class AssistantEngine(private val context: Context, private val settings: Settin
     return Wav.fromPcm(Wav.shortsToBytes(frames), MicRecorder.SAMPLE_RATE)
   }
 
+  /**
+   * Sent after each question: the reply language, plus facts the LLM would otherwise call a
+   * tool for (every tool call is another full round trip to the LLM, ~2 s).
+   */
+  private fun turnNote(): String {
+    val now = ZonedDateTime.now()
+      .format(DateTimeFormatter.ofPattern("EEEE d MMMM yyyy, HH:mm", Locale.ENGLISH))
+    return "$ODIA_NOTE Now: $now. Volume: ${skills.volume.currentPercent()}%."
+  }
+
   private fun systemPrompt(): String {
     val s = settings.settings.value
     return buildSystemPrompt(Personality.fromLabel(s.personality), s.userName, s.userTitle, s.extraPrompt) +
       "\n\nYou can see through the device camera with the take_photo tool." +
-      "\n\nUsing tools: when a question needs a tool, call it BEFORE you answer; never reply that " +
+      "\n\nUsing tools: most questions need NO tool. Answer greetings, chat, general knowledge, " +
+      "advice, and the date, time and volume (given after each question) directly. Call a tool " +
+      "only to do an action or to get live data you don't have, and call each tool at most once " +
+      "per question. When a question needs a tool, call it BEFORE you answer; never reply that " +
       "you are checking or looking. For questions about the home, call GetLiveContext with no " +
       "arguments (it returns everything at once), then answer from it. If a tool fails twice, " +
       "stop calling tools and tell the user what you could not do."

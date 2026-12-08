@@ -12,19 +12,29 @@ class VolumeSkill(context: Context) : Skill {
 
   override val name = "set_volume"
   override val description =
-    "Set the device's media volume (also the volume of your own voice) to a percentage 0-100. " +
-      "For 'louder'/'quieter', first call with no percent to read the current level."
+    "Change the device's media volume (also the volume of your own voice). Give 'percent' for an " +
+      "exact level, or 'change' for louder/quieter (e.g. +20 or -20)."
   override val parameters = schema(
-    "percent" to prop("integer", "New volume 0-100. Leave out to just read the current volume."),
+    "percent" to prop("integer", "New volume 0-100."),
+    "change" to prop("integer", "Relative change in percentage points, e.g. 20 or -20."),
   )
+
+  /** Current media volume 0-100; also put into every question so the LLM rarely needs to ask. */
+  fun currentPercent(): Int {
+    val stream = AudioManager.STREAM_MUSIC
+    return audio.getStreamVolume(stream) * 100 / audio.getStreamMaxVolume(stream)
+  }
 
   override suspend fun run(args: JSONObject): String {
     val stream = AudioManager.STREAM_MUSIC
     val max = audio.getStreamMaxVolume(stream)
-    val currentPercent = audio.getStreamVolume(stream) * 100 / max
-    if (!args.has("percent")) return "Current volume is $currentPercent%."
-    val percent = args.optInt("percent").coerceIn(0, 100)
+    val current = currentPercent()
+    val percent = when {
+      args.has("percent") -> args.optInt("percent")
+      args.has("change") -> current + args.optInt("change")
+      else -> return "Current volume is $current%."
+    }.coerceIn(0, 100)
     audio.setStreamVolume(stream, (percent / 100.0 * max).roundToInt(), 0)
-    return "Volume changed from $currentPercent% to $percent%."
+    return "Volume changed from $current% to $percent%."
   }
 }
